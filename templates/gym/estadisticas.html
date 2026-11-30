@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+{% load static l10n humanize %}
+
+{% block title %}Estadísticas — The Brother's Gym{% endblock %}
+{% block page_title %}📊 Estadísticas{% endblock %}
+{% block page_subtitle %}Panel de rendimiento y métricas del gimnasio{% endblock %}
+
+{% block extra_head %}
+<script src="{% static 'apexcharts.min.js' %}"></script>
+<style>
+/* Modern styling for PowerBI feel */
+.glass-panel {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(229, 231, 235, 0.8);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border-radius: 1rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.glass-panel:hover {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+}
+.kpi-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+}
+.kpi-value {
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #111827;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- KPI Row -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="glass-panel p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
+            <div class="kpi-title mb-1">Usuarios Totales</div>
+            <div class="kpi-value">{{ kpis.total }}</div>
+            <div class="text-sm text-gray-500 mt-2">
+                <span class="text-blue-600 font-medium">+{{ kpis.nuevos_mes }}</span> este mes
+            </div>
+        </div>
+
+        <div class="glass-panel p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
+            <div class="kpi-title mb-1">Activos Ahora</div>
+            <div class="kpi-value text-emerald-600">{{ kpis.activos }}</div>
+            <div class="text-sm text-gray-500 mt-2">
+                Renovación: <span class="font-medium text-emerald-600">{{ kpis.tasa_renovacion }}%</span>
+            </div>
+        </div>
+
+        <div class="glass-panel p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-1 h-full bg-purple-500"></div>
+            <div class="kpi-title mb-1">Ingresos del Mes</div>
+            <div class="kpi-value text-purple-700">${{ kpis.ingresos_mes|intcomma }}</div>
+            <div class="text-sm text-gray-500 mt-2">
+                Mes estrella: <span class="font-medium">{{ mes_estrella }}</span>
+            </div>
+        </div>
+
+        <div class="glass-panel p-5 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-1 h-full bg-amber-500"></div>
+            <div class="kpi-title mb-1">Usuarios en Riesgo</div>
+            <div class="kpi-value text-amber-600">{{ kpis.por_vencer }}</div>
+            <div class="text-sm text-gray-500 mt-2">
+                <span class="text-red-500 font-medium">{{ kpis.vencidos }}</span> ya vencidos
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Revenue Trend -->
+        <div class="glass-panel p-5 lg:col-span-2">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Tendencia de Ingresos</h3>
+            <div id="revenue-chart" class="w-full" style="min-height: 300px;"></div>
+        </div>
+
+        <!-- User Status Distribution -->
+        <div class="glass-panel p-5">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Estado de Usuarios</h3>
+            <div id="status-chart" class="w-full flex justify-center" style="min-height: 300px;"></div>
+        </div>
+    </div>
+
+    <!-- Secondary Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- New vs Renewals vs Churn -->
+        <div class="glass-panel p-5">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Flujo: Entradas vs Salidas</h3>
+            <div id="activity-chart" class="w-full" style="min-height: 300px;"></div>
+        </div>
+
+        <!-- Plan Popularity -->
+        <div class="glass-panel p-5">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Planes Más Vendidos</h3>
+            <div id="plans-chart" class="w-full" style="min-height: 300px;"></div>
+        </div>
+    </div>
+
+    <!-- Tercera Fila: Usuarios y Métodos de Pago -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Usuarios Más Antiguos y Recientes -->
+        <div class="glass-panel p-5 lg:col-span-2">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Directorio de Usuarios</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Más Antiguos -->
+                <div>
+                    <h4 class="text-sm font-bold text-gray-500 uppercase mb-3">🏅 Pioneros (Más Antiguos)</h4>
+                    <ul class="space-y-3">
+                        {% for u in usuarios_antiguos %}
+                        <li class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span class="font-medium text-gray-800 truncate mr-2">{{ u.nombre }}</span>
+                            <span class="text-xs text-gray-500 whitespace-nowrap">{{ u.fecha_registro|date:"d M Y" }}</span>
+                        </li>
+                        {% empty %}
+                        <li class="text-sm text-gray-500">No hay usuarios registrados.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <!-- Más Recientes -->
+                <div>
+                    <h4 class="text-sm font-bold text-gray-500 uppercase mb-3">🌟 Nuevos Ingresos (Recientes)</h4>
+                    <ul class="space-y-3">
+                        {% for u in usuarios_recientes %}
+                        <li class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                            <span class="font-medium text-gray-800 truncate mr-2">{{ u.nombre }}</span>
+                            <span class="text-xs text-blue-600 whitespace-nowrap">{{ u.fecha_registro|date:"d M Y" }}</span>
+                        </li>
+                        {% empty %}
+                        <li class="text-sm text-gray-500">No hay usuarios registrados.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Métodos de Pago -->
+        <div class="glass-panel p-5">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Métodos de Pago Preferidos</h3>
+            <div id="payment-chart" class="w-full flex justify-center" style="min-height: 250px;"></div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. DATA CREADA DESDE DJANGO - ¡CRÍTICO: unlocalize para evitar comas y puntos conflictivos!
+    const SERVER_DATA = {
+        meses: {{ chart_meses_labels|safe }},
+        ingresos: {{ chart_ingresos|safe }},
+        nuevos: {{ chart_nuevos|safe }},
+        renovaciones: {{ chart_renovaciones|safe }},
+        abandonos: {{ chart_abandonos|safe }},
+        planesL: {{ chart_planes_labels|safe }},
+        planesV: {{ chart_planes_valores|safe }},
+        metodosL: {{ chart_metodos_labels|safe }},
+        metodosV: {{ chart_metodos_valores|safe }},
+        activos: {{ kpis.activos|unlocalize }},
+        vencidos: {{ kpis.vencidos|unlocalize }},
+        porVencer: {{ kpis.por_vencer|unlocalize }},
+        sinMem: {{ kpis.sin_membresia|unlocalize }}
+    };
+
+    const commonOptions = {
+        chart: {
+            fontFamily: 'Inter, sans-serif',
+            toolbar: { show: false },
+            animations: { enabled: true, easing: 'easeinout', speed: 800 }
+        },
+        dataLabels: { enabled: false },
+        tooltip: { theme: 'light' }
+    };
+
+    // 2. TENDENCIA DE INGRESOS (Area Chart)
+    const revenueOptions = {
+        ...commonOptions,
+        series: [{ name: 'Ingresos ($)', data: SERVER_DATA.ingresos }],
+        chart: { ...commonOptions.chart, type: 'area', height: 320 },
+        colors: ['#8b5cf6'],
+        fill: {
+            type: 'gradient',
+            gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 100] }
+        },
+        stroke: { curve: 'smooth', width: 3 },
+        xaxis: {
+            categories: SERVER_DATA.meses,
+            axisBorder: { show: false },
+            axisTicks: { show: false },
+            labels: { style: { colors: '#9ca3af' } }
+        },
+        yaxis: {
+            labels: {
+                formatter: (value) => {
+                    if(value >= 1000000) return (value/1000000).toFixed(1) + 'M';
+                    if(value >= 1000) return (value/1000).toFixed(0) + 'k';
+                    return value;
+                },
+                style: { colors: '#9ca3af' }
+            }
+        }
+    };
+    new ApexCharts(document.querySelector("#revenue-chart"), revenueOptions).render();
+
+    // 3. ESTADO DE USUARIOS (Donut Chart)
+    if (SERVER_DATA.activos + SERVER_DATA.vencidos + SERVER_DATA.porVencer + SERVER_DATA.sinMem > 0) {
+        const statusOptions = {
+            ...commonOptions,
+            series: [SERVER_DATA.activos, SERVER_DATA.vencidos, SERVER_DATA.porVencer, SERVER_DATA.sinMem],
+            labels: ['Activos', 'Vencidos', 'Por Vencer', 'Sin Plan'],
+            chart: { ...commonOptions.chart, type: 'donut', height: 320 },
+            colors: ['#10b981', '#ef4444', '#f59e0b', '#9ca3af'],
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '70%',
+                        labels: {
+                            show: true,
+                            name: { fontSize: '14px', color: '#6b7280' },
+                            value: { fontSize: '24px', fontWeight: 700, color: '#111827' },
+                            total: { show: true, label: 'Total', color: '#6b7280' }
+                        }
+                    }
+                }
+            },
+            legend: { position: 'bottom' },
+            stroke: { show: false }
+        };
+        new ApexCharts(document.querySelector("#status-chart"), statusOptions).render();
+    } else {
+        document.querySelector("#status-chart").innerHTML = '<p class="text-gray-400 mt-20 text-center">No hay datos de usuarios aún.</p>';
+    }
+
+    // 4. NUEVOS VS RENOVACIONES VS ABANDONOS (Bar Chart)
+    const activityOptions = {
+        ...commonOptions,
+        series: [
+            { name: 'Nuevos Registros', data: SERVER_DATA.nuevos },
+            { name: 'Renovaciones', data: SERVER_DATA.renovaciones },
+            { name: 'Abandonos (Se van)', data: SERVER_DATA.abandonos }
+        ],
+        chart: { ...commonOptions.chart, type: 'bar', height: 320, stacked: false },
+        colors: ['#3b82f6', '#10b981', '#ef4444'],
+        plotOptions: {
+            bar: { borderRadius: 4, columnWidth: '55%' }
+        },
+        xaxis: {
+            categories: SERVER_DATA.meses,
+            labels: { style: { colors: '#9ca3af' } }
+        },
+        yaxis: { labels: { style: { colors: '#9ca3af' } } },
+        legend: { position: 'top', horizontalAlign: 'right' }
+    };
+    new ApexCharts(document.querySelector("#activity-chart"), activityOptions).render();
+
+    // 5. PLANES MÁS VENDIDOS (Horizontal Bar Chart)
+    if (SERVER_DATA.planesL.length > 0) {
+        const plansOptions = {
+            ...commonOptions,
+            series: [{ name: 'Suscripciones', data: SERVER_DATA.planesV }],
+            chart: { ...commonOptions.chart, type: 'bar', height: 320 },
+            plotOptions: {
+                bar: {
+                    borderRadius: 4,
+                    horizontal: true,
+                    distributed: true
+                }
+            },
+            colors: ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6'],
+            xaxis: { 
+                categories: SERVER_DATA.planesL,
+                labels: { style: { colors: '#9ca3af' } } 
+            },
+            yaxis: { labels: { style: { colors: '#4b5563', fontWeight: 500 } } },
+            legend: { show: false }
+        };
+        new ApexCharts(document.querySelector("#plans-chart"), plansOptions).render();
+    } else {
+        document.querySelector("#plans-chart").innerHTML = '<p class="text-gray-400 mt-20 text-center">No hay membresías registradas.</p>';
+    }
+
+    // 6. METODOS DE PAGO (Pie Chart)
+    if (SERVER_DATA.metodosV.length > 0) {
+        const paymentOptions = {
+            ...commonOptions,
+            series: SERVER_DATA.metodosV,
+            labels: SERVER_DATA.metodosL,
+            chart: { ...commonOptions.chart, type: 'pie', height: 280 },
+            colors: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'],
+            legend: { position: 'bottom' },
+            stroke: { show: false }
+        };
+        new ApexCharts(document.querySelector("#payment-chart"), paymentOptions).render();
+    } else {
+        document.querySelector("#payment-chart").innerHTML = '<p class="text-gray-400 mt-10 text-center">No hay pagos registrados.</p>';
+    }
+});
+</script>
+{% endblock %}

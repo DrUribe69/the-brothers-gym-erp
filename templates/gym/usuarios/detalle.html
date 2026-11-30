@@ -1,0 +1,361 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ usuario.nombre }} — The Brother's Gym{% endblock %}
+{% block page_title %}{{ usuario.nombre }}{% endblock %}
+{% block page_subtitle %}Cédula: {{ usuario.cedula }} · Registrado {{ usuario.fecha_registro }}{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'lista_usuarios' %}" class="btn-secondary">← Usuarios</a>
+  <a href="{% url 'editar_usuario' usuario.pk %}" class="btn-secondary">✏️ Editar</a>
+  {% if request.user.is_staff %}
+    {% if not usuario.is_active %}
+      <a href="{% url 'reactivar_usuario' usuario.pk %}" class="btn-success">👻 Reactivar Usuario</a>
+    {% else %}
+      <a href="{% url 'desactivar_usuario' usuario.pk %}" class="btn-secondary text-gray-500 hover:text-red-600 hover:bg-red-50" onclick="return confirm('¿Seguro que deseas ocultar a este usuario? Ya no aparecerá en la lista principal.');">🧹 Ocultar Usuario</a>
+    {% endif %}
+  {% endif %}
+  <a href="{% url 'renovar_membresia' usuario.pk %}" class="btn-primary">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+    Renovar membresía
+  </a>
+{% endblock %}
+
+{% block content %}
+
+{# ── Detect "ya registrada hoy" message to auto-open modal ── #}
+{% for message in messages %}
+  {% if '__VALERA_YA_REGISTRADA__' in message.message %}
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('ajusteModal').classList.remove('hidden');
+      });
+    </script>
+  {% endif %}
+{% endfor %}
+
+{% if not usuario.is_active %}
+<div class="bg-gray-100 border border-gray-300 rounded-xl p-4 mb-6 flex items-center gap-3">
+  <div class="text-3xl">👻</div>
+  <div>
+    <h3 class="font-bold text-gray-800">Usuario Inactivo (Oculto)</h3>
+    <p class="text-sm text-gray-600">Este usuario fue marcado como inactivo. Si renueva su membresía, se reactivará automáticamente.</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- ── Col izquierda: Info usuario ── -->
+  <div class="space-y-4">
+
+    <!-- Tarjeta de perfil -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <div class="text-center mb-4">
+        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-3xl font-bold mx-auto mb-3 shadow-lg">
+          {{ usuario.nombre|first|upper }}
+        </div>
+        <h2 class="font-bold text-gray-900">{{ usuario.nombre }}</h2>
+        <p class="text-sm text-gray-500">{{ usuario.get_genero_display }} · {{ usuario.edad }} años</p>
+        <div class="mt-2">
+          <span class="{{ badge }}">
+            {% if usuario.estado_membresia == 'ACTIVO' %}✅ Activo
+            {% elif usuario.estado_membresia == 'VENCIDO' %}🔴 Vencido
+            {% elif usuario.estado_membresia == 'POR_VENCER' %}⏰ Por vencer
+            {% elif usuario.estado_membresia == 'VALERA_ACTIVA' %}🎟️ Valera activa
+            {% elif usuario.estado_membresia == 'VALERA_AGOTADA' %}🎟️ Valera agotada
+            {% elif usuario.estado_membresia == 'INACTIVO' %}👻 Inactivo (Oculto)
+            {% else %}⚫ Sin membresía{% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between py-2 border-b border-gray-50">
+          <span class="text-gray-500">📱 Celular</span>
+          <span class="font-medium">{{ usuario.celular }}</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-50">
+          <span class="text-gray-500">⚖️ Peso</span>
+          <span class="font-medium">{{ usuario.peso }} kg</span>
+        </div>
+        <div class="flex justify-between py-2">
+          <span class="text-gray-500">📏 Altura</span>
+          <span class="font-medium">{{ usuario.altura }} m</span>
+        </div>
+      </div>
+
+      {% if request.user.is_staff %}
+      <div class="mt-4 pt-4 border-t border-gray-100">
+        <button onclick="openDeleteModal('{% url 'eliminar_usuario' usuario.pk %}')"
+          class="btn-danger w-full justify-center text-xs">
+          🗑️ Eliminar usuario
+        </button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Membresía actual -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">🎫 Membresía actual</h3>
+      {% if membresia %}
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between py-1.5 border-b border-gray-50">
+          <span class="text-gray-500">Plan</span>
+          <span class="font-semibold text-brand-700">{{ membresia.get_tipo_plan_display }}</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-gray-50">
+          <span class="text-gray-500">Inicio</span>
+          <span class="font-medium">{{ membresia.fecha_inicio }}</span>
+        </div>
+
+        {% if membresia.tipo_plan == 'VALERA_15' %}
+        <div class="flex justify-between py-1.5 border-b border-gray-50">
+          <span class="text-gray-500">Visitas restantes</span>
+          <span class="font-bold text-blue-600">{{ membresia.visitas_restantes }} / 15</span>
+        </div>
+
+        <!-- Barra de progreso visitas -->
+        <div class="pt-1 pb-2">
+          <div class="w-full bg-gray-100 rounded-full h-2">
+            {% widthratio membresia.visitas_restantes 15 100 as pct %}
+            <div class="bg-blue-500 h-2 rounded-full transition-all" style="width: {{ pct }}%"></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">{{ membresia.visitas_restantes }} visitas disponibles</p>
+        </div>
+
+        {% if membresia.visitas_restantes > 0 %}
+          {% if ya_registrada_hoy %}
+          <!-- Ya registró hoy → botón de ajuste -->
+          <div class="pt-1">
+            <div class="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl mb-2">
+              <span class="text-amber-500 text-base">⚠️</span>
+              <p class="text-xs text-amber-700 font-medium">Ya se registró una visita hoy para este usuario.</p>
+            </div>
+            <button type="button"
+              onclick="document.getElementById('ajusteModal').classList.remove('hidden')"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 transition-all">
+              ⚠️ Registrar día adicional (justificado)
+            </button>
+          </div>
+          {% else %}
+          <!-- Registro normal del día -->
+          <form id="registrarVisitaForm" method="post" action="{% url 'registrar_visita' usuario.pk %}" class="pt-1">
+            {% csrf_token %}
+            <button type="button"
+              class="btn-success w-full justify-center"
+              onclick="document.getElementById('confirmarVisitaModal').classList.remove('hidden')">
+              ✅ Registrar visita de hoy
+            </button>
+          </form>
+          {% endif %}
+        {% endif %}
+
+        {% else %}
+        <div class="flex justify-between py-1.5 border-b border-gray-50">
+          <span class="text-gray-500">Vencimiento</span>
+          <span class="font-medium">{{ membresia.fecha_vencimiento }}</span>
+        </div>
+        <div class="flex justify-between py-1.5">
+          <span class="text-gray-500">Días restantes</span>
+          <span class="font-bold {% if membresia.dias_restantes < 0 %}text-red-600{% elif membresia.dias_restantes <= 5 %}text-amber-600{% else %}text-emerald-600{% endif %}">
+            {% if membresia.dias_restantes < 0 %}Vencida hace {{ membresia.dias_restantes|cut:'-' }} días{% else %}{{ membresia.dias_restantes }} día{{ membresia.dias_restantes|pluralize }}{% endif %}
+          </span>
+        </div>
+        {% endif %}
+
+        {% if membresia.observacion %}
+        <div class="pt-2 text-xs text-gray-500 bg-gray-50 rounded-xl p-3">
+          📝 {{ membresia.observacion }}
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="text-center py-6 text-gray-400">
+        <div class="text-3xl mb-2">🎫</div>
+        <p class="text-sm">Sin membresía activa</p>
+        <a href="{% url 'renovar_membresia' usuario.pk %}" class="btn-primary mt-3 text-xs">Asignar membresía</a>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- ── Col derecha: Historial ── -->
+  <div class="lg:col-span-2 space-y-6">
+
+    {% if membresia.tipo_plan == 'VALERA_15' %}
+    <!-- ── Historial de visitas de la valera ── -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-blue-50/50">
+        <h3 class="font-bold text-gray-800 flex items-center gap-2">🎟️ Historial de visitas — Valera</h3>
+        <span class="text-xs text-gray-400">{{ visitas_valera|length }} visita{{ visitas_valera|length|pluralize }}</span>
+      </div>
+
+      {% if visitas_valera %}
+      <div class="overflow-x-auto">
+        <table class="w-full data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Tipo</th>
+              <th>Justificación</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in visitas_valera %}
+            <tr class="{% if v.es_ajuste %}bg-amber-50/40{% endif %}">
+              <td class="text-gray-400 font-mono text-xs">{{ forloop.counter }}</td>
+              <td class="font-medium text-gray-700">{{ v.fecha|date:"d/m/Y" }}</td>
+              <td class="text-gray-500">{{ v.hora|time:"h:i A" }}</td>
+              <td>
+                {% if v.es_ajuste %}
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">⚠️ Ajuste extra</span>
+                {% else %}
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">✅ Normal</span>
+                {% endif %}
+              </td>
+              <td class="text-xs text-gray-400 max-w-xs truncate" title="{{ v.justificacion }}">
+                {{ v.justificacion|default:"—" }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="py-12 text-center text-gray-400">
+        <div class="text-4xl mb-2">🎟️</div>
+        <p class="text-sm">No se han registrado visitas todavía</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- ── Historial de renovaciones ── -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h3 class="font-bold text-gray-800 flex items-center gap-2">📋 Historial de renovaciones</h3>
+        <span class="text-xs text-gray-400">{{ renovaciones.count }} registro{{ renovaciones.count|pluralize }}</span>
+      </div>
+
+      {% if renovaciones %}
+      <div class="overflow-x-auto">
+        <table class="w-full data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Plan</th>
+              <th>Valor</th>
+              <th>Método</th>
+              <th>Referencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in renovaciones %}
+            <tr>
+              <td class="text-gray-500 text-xs">{{ r.fecha_renovacion }}</td>
+              <td class="font-medium">{{ r.get_tipo_plan_display }}</td>
+              <td class="font-semibold text-brand-700">
+                ${{ r.valor_pagado|floatformat:0 }}
+              </td>
+              <td>
+                {% if r.metodo_pago == 'EFECTIVO' %}
+                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium">💵 Efectivo</span>
+                {% elif r.metodo_pago == 'CONSIGNACION' %}
+                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">🏦 Consignación</span>
+                {% else %}
+                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 font-medium">🔀 Mixto</span>
+                {% endif %}
+              </td>
+              <td class="text-xs text-gray-400">{{ r.referencia_consignacion|default:'—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="py-12 text-center text-gray-400">
+        <div class="text-4xl mb-2">📋</div>
+        <p class="text-sm">Sin historial de renovaciones aún</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Modal: Justificación para visita extra ── -->
+<div id="ajusteModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm">
+  <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4">
+
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-2xl shrink-0">⚠️</div>
+      <div>
+        <h3 class="text-lg font-bold text-gray-900">Registrar día adicional</h3>
+        <p class="text-sm text-gray-500">Ya se registró una visita hoy para <strong>{{ usuario.nombre }}</strong></p>
+      </div>
+    </div>
+
+    <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-5">
+      <p class="text-sm text-amber-800">Para registrar un día adicional en la valera debes justificar el motivo (por ejemplo: "Se olvidó registrar ayer").</p>
+    </div>
+
+    <form method="post" action="{% url 'registrar_visita' usuario.pk %}" id="ajusteForm">
+      {% csrf_token %}
+      <input type="hidden" name="es_ajuste" value="1">
+
+      <div class="mb-5">
+        <label class="form-label" for="justificacion_input">Justificación <span class="text-red-500">*</span></label>
+        <textarea
+          id="justificacion_input"
+          name="justificacion"
+          rows="3"
+          class="form-input resize-none"
+          placeholder="Ej: Se olvidó registrar el día anterior..."
+          required></textarea>
+        <p class="text-xs text-gray-400 mt-1">Este motivo quedará registrado en el historial de visitas.</p>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="button"
+          onclick="document.getElementById('ajusteModal').classList.add('hidden')"
+          class="flex-1 btn-secondary justify-center">
+          Cancelar
+        </button>
+        <button type="submit"
+          class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white transition-all">
+          ⚠️ Registrar día adicional
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Confirmar Visita Normal ── -->
+<div id="confirmarVisitaModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm">
+  <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4">
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-500 flex items-center justify-center text-3xl mx-auto mb-4">
+        ✅
+      </div>
+      <h3 class="text-xl font-bold text-gray-900 mb-2">Registrar visita</h3>
+      <p class="text-gray-500">¿Deseas registrar la visita de hoy para <strong class="text-gray-800">{{ usuario.nombre }}</strong>?</p>
+    </div>
+    <div class="flex gap-3">
+      <button type="button"
+        onclick="document.getElementById('confirmarVisitaModal').classList.add('hidden')"
+        class="flex-1 btn-secondary justify-center">
+        Cancelar
+      </button>
+      <button type="button"
+        onclick="document.getElementById('registrarVisitaForm').submit()"
+        class="flex-1 btn-success justify-center">
+        Sí, registrar
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

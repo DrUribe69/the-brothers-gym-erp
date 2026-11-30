@@ -1,0 +1,647 @@
+{% extends 'base.html' %}
+
+{% block title %}Alertas — The Brother's Gym{% endblock %}
+{% block page_title %}Panel de Alertas{% endblock %}
+{% block page_subtitle %}{{ total_alertas }} alerta{{ total_alertas|pluralize }} en total{% endblock %}
+
+{% block content %}
+
+<!-- Resumen -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+  <!-- Card Vencidos -->
+  <div onclick="filtrarSeccion('vencido', this)" class="bg-red-50 border border-red-100 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:shadow-md transition-all select-none hover:scale-[1.02] duration-200" id="card-vencido">
+    <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl">🔴</div>
+    <div><p class="text-sm text-red-800 font-medium">Vencidos</p><p class="text-3xl font-bold text-red-900">{{ vencidos.count }}</p></div>
+  </div>
+  <!-- Card Por vencer -->
+  <div onclick="filtrarSeccion('por_vencer', this)" class="bg-amber-50 border border-amber-100 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:shadow-md transition-all select-none hover:scale-[1.02] duration-200" id="card-por_vencer">
+    <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl">⏰</div>
+    <div><p class="text-sm text-amber-800 font-medium">Por vencer (5 días)</p><p class="text-3xl font-bold text-amber-900">{{ por_vencer.count }}</p></div>
+  </div>
+  <!-- Card Valeras agotadas -->
+  <div onclick="filtrarSeccion('valera_agotada', this)" class="bg-blue-50 border border-blue-100 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:shadow-md transition-all select-none hover:scale-[1.02] duration-200" id="card-valera_agotada">
+    <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl">🎟️</div>
+    <div><p class="text-sm text-blue-800 font-medium">Valeras agotadas</p><p class="text-3xl font-bold text-blue-900">{{ valeras_agotadas.count }}</p></div>
+  </div>
+  <!-- Card Cumpleaños -->
+  <div onclick="filtrarSeccion('cumpleanos', this)" class="bg-purple-50 border border-purple-100 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:shadow-md transition-all select-none hover:scale-[1.02] duration-200" id="card-cumpleanos">
+    <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl">🎂</div>
+    <div><p class="text-sm text-purple-800 font-medium">Cumpleaños</p><p class="text-3xl font-bold text-purple-900">{{ cumpleanos_count }}</p></div>
+  </div>
+  <!-- Card Nuevos Usuarios & Aniversarios -->
+  <div onclick="filtrarSeccion('nuevos', this)" class="bg-emerald-50 border border-emerald-100 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:shadow-md transition-all select-none hover:scale-[1.02] duration-200" id="card-nuevos">
+    <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl">🌟</div>
+    <div><p class="text-sm text-emerald-800 font-medium leading-tight">Nuevos & Aniv.</p><p class="text-3xl font-bold text-emerald-900">{{ nuevos_y_aniversarios_count }}</p></div>
+  </div>
+  <!-- Card Sugerencias Desactivar -->
+  <div onclick="filtrarSeccion('sugeridos', this)" class="bg-gray-50 border border-gray-200 rounded-2xl p-5 flex items-center gap-4 cursor-pointer hover:shadow-md transition-all select-none hover:scale-[1.02] duration-200" id="card-sugeridos">
+    <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl">🧹</div>
+    <div><p class="text-sm text-gray-800 font-medium">Sugeridos a Ocultar</p><p class="text-3xl font-bold text-gray-900">{{ sugeridos_count }}</p></div>
+  </div>
+</div>
+
+<!-- SVG WhatsApp reutilizable (oculto) -->
+<svg style="display:none"><symbol id="wa-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413zM12 0C5.373 0 0 5.373 0 12c0 2.09.549 4.05 1.504 5.757L.057 24l6.305-1.654A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818c-1.98 0-3.818-.544-5.388-1.488l-.386-.228-3.995 1.048 1.066-3.89-.252-.4A9.793 9.793 0 012.18 12C2.18 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></symbol></svg>
+
+<div class="space-y-8">
+
+  <!-- SUGERENCIAS PARA DESACTIVAR -->
+  {% if sugeridos_desactivar %}
+  <section id="sec-sugeridos">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🧹 Sugerencias para Ocultar / Desactivar</h2>
+      <span class="bg-gray-100 text-gray-700 text-xs font-bold px-2 py-0.5 rounded-full">{{ sugeridos_desactivar|length }}</span>
+      <p class="text-sm text-gray-500 ml-2">Usuarios inactivos por más de 3 meses.</p>
+      <div class="flex items-center gap-2 ml-auto">
+        <input type="text" id="filtro-nombre-sugeridos" onkeyup="filtrarSugeridos()" placeholder="Buscar por nombre..." 
+          class="text-xs border border-gray-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400 w-40">
+        <select id="filtro-mes-sugeridos" onchange="filtrarSugeridos()" class="text-xs border border-gray-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-gray-400">
+          <option value="">Cualquier mes</option>
+          <option value="1">Enero</option>
+          <option value="2">Febrero</option>
+          <option value="3">Marzo</option>
+          <option value="4">Abril</option>
+          <option value="5">Mayo</option>
+          <option value="6">Junio</option>
+          <option value="7">Julio</option>
+          <option value="8">Agosto</option>
+          <option value="9">Septiembre</option>
+          <option value="10">Octubre</option>
+          <option value="11">Noviembre</option>
+          <option value="12">Diciembre</option>
+        </select>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Cédula</th><th>Última Vez</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-sugeridos">
+          {% for u in sugeridos_desactivar %}
+          <tr class="hover:bg-gray-50/50" data-nombre="{{ u.nombre|lower }}" data-mes="{{ u.fecha_ultima_vez.month }}">
+            <td>
+              <a href="{% url 'detalle_usuario' u.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ u.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ u.celular }}</p>
+            </td>
+            <td class="text-gray-600">{{ u.cedula }}</td>
+            <td class="text-gray-500 font-medium">{{ u.fecha_ultima_vez|date:"d M Y"|default:"—" }}</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                {% if request.user.is_staff %}
+                <a href="{% url 'desactivar_usuario' u.pk %}"
+                  class="inline-flex items-center gap-1 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  Ocultar Usuario
+                </a>
+                {% else %}
+                <span class="text-xs text-gray-400">Solo admin</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- NUEVOS USUARIOS -->
+  {% if nuevos_usuarios_hoy %}
+  <section id="sec-nuevos_usuarios">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🌟 Nuevos Usuarios (Hoy)</h2>
+      <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">{{ nuevos_usuarios_hoy.count }}</span>
+      <button onclick="abrirModal('nuevos_usuarios')"
+        class="ml-auto inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+        <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Saludar a todos
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Cédula</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-nuevos_usuarios">
+          {% for u in nuevos_usuarios_hoy %}
+          <tr class="hover:bg-emerald-50/50"
+              data-nombre="{{ u.nombre }}"
+              data-wa="57{{ u.celular }}"
+              data-seccion="nuevos_usuarios">
+            <td>
+              <a href="{% url 'detalle_usuario' u.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ u.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ u.celular }}</p>
+            </td>
+            <td class="text-gray-600">{{ u.cedula }}</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                <button onclick="abrirWAFila(this)"
+                  class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Dar Bienvenida
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ANIVERSARIOS -->
+  {% if aniversarios_hoy %}
+  <section id="sec-aniversarios">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🏆 Aniversarios de Entrenamiento</h2>
+      <span class="bg-teal-100 text-teal-700 text-xs font-bold px-2 py-0.5 rounded-full">{{ aniversarios_hoy|length }}</span>
+      <button onclick="abrirModal('aniversarios')"
+        class="ml-auto inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+        <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Felicitar a todos
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Fecha de Registro</th><th>Tiempo Entrenando</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-aniversarios">
+          {% for u in aniversarios_hoy %}
+          <tr class="hover:bg-teal-50/50"
+              data-nombre="{{ u.nombre }}"
+              data-wa="57{{ u.celular }}"
+              data-seccion="aniversarios"
+              data-tiempo="{{ u.tiempo_texto }}">
+            <td>
+              <a href="{% url 'detalle_usuario' u.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ u.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ u.celular }}</p>
+            </td>
+            <td class="text-gray-600">{{ u.fecha_registro|date:"d M Y" }}</td>
+            <td class="font-medium text-teal-600">{{ u.tiempo_texto }}</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                <button onclick="abrirWAFila(this)"
+                  class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Enviar Mensaje
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- CUMPLEAÑOS DE HOY -->
+  {% if cumpleanos_hoy %}
+  <section id="sec-cumpleanos">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🎂 Cumpleaños de Hoy</h2>
+      <span class="bg-pink-100 text-pink-700 text-xs font-bold px-2 py-0.5 rounded-full">{{ cumpleanos_hoy|length }}</span>
+      <button onclick="abrirModal('cumpleanos')"
+        class="ml-auto inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+        <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Felicitar a todos
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Edad que cumple</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-cumpleanos">
+          {% for u in cumpleanos_hoy %}
+          <tr class="hover:bg-pink-50/50"
+              data-nombre="{{ u.nombre }}"
+              data-wa="57{{ u.celular }}"
+              data-seccion="cumpleanos">
+            <td>
+              <a href="{% url 'detalle_usuario' u.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ u.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ u.celular }}</p>
+            </td>
+            <td class="font-medium text-pink-600">{{ u.edad }} años</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                <button onclick="abrirWAFila(this)"
+                  class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Felicitar
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- PRÓXIMOS CUMPLEAÑOS -->
+  {% if proximos_cumpleanos %}
+  <section id="sec-proximos_cumpleanos">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🎁 Próximos Cumpleaños (7 días)</h2>
+      <span class="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{{ proximos_cumpleanos|length }}</span>
+      <button onclick="abrirModal('proximo_cumpleanos')"
+        class="ml-auto inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+        <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Programar a todos
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Fecha</th><th>Faltan</th><th>Cumplirá</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-proximo_cumpleanos">
+          {% for u in proximos_cumpleanos %}
+          <tr class="hover:bg-purple-50/50"
+              data-nombre="{{ u.nombre }}"
+              data-wa="57{{ u.celular }}"
+              data-seccion="proximo_cumpleanos">
+            <td>
+              <a href="{% url 'detalle_usuario' u.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ u.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ u.celular }}</p>
+            </td>
+            <td class="font-medium">{{ u.fecha_cumple|date:"d M" }}</td>
+            <td class="text-purple-600 font-semibold">{{ u.dias_faltantes }} días</td>
+            <td class="text-gray-600">{{ u.edad|add:"1" }} años</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                <button onclick="abrirWAFila(this)"
+                  class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Programar
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- VENCIDOS -->
+  {% if vencidos %}
+  <section id="sec-vencido">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🔴 Membresías Vencidas</h2>
+      <span class="badge-vencido">{{ vencidos.count }}</span>
+      <button onclick="abrirModal('vencido')"
+        class="ml-auto inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+        <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Notificar a todos
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Plan</th><th>Venció el</th><th>Días vencida</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-vencido">
+          {% for m in vencidos %}
+          <tr class="hover:bg-red-50/50"
+              data-nombre="{{ m.usuario.nombre }}"
+              data-wa="57{{ m.usuario.celular }}"
+              data-seccion="vencido">
+            <td>
+              <a href="{% url 'detalle_usuario' m.usuario.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ m.usuario.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ m.usuario.celular }}</p>
+            </td>
+            <td>{{ m.get_tipo_plan_display }}</td>
+            <td class="font-medium">{{ m.fecha_vencimiento }}</td>
+            <td class="text-red-600 font-semibold">{{ m.dias_restantes|cut:'-' }} días</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                <button onclick="abrirWAFila(this)"
+                  class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> WhatsApp
+                </button>
+                <a href="{% url 'renovar_membresia' m.usuario.pk %}" class="btn-primary py-1.5 px-3 text-xs">Renovar</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- POR VENCER -->
+  {% if por_vencer %}
+  <section id="sec-por_vencer">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">⏰ Por Vencer (Próximos 5 días)</h2>
+      <span class="badge-por-vencer">{{ por_vencer.count }}</span>
+      <button onclick="abrirModal('por_vencer')"
+        class="ml-auto inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+        <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Notificar a todos
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Plan</th><th>Vence el</th><th>Días restantes</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-por_vencer">
+          {% for m in por_vencer %}
+          <tr class="hover:bg-amber-50/50"
+              data-nombre="{{ m.usuario.nombre }}"
+              data-wa="57{{ m.usuario.celular }}"
+              data-seccion="por_vencer">
+            <td>
+              <a href="{% url 'detalle_usuario' m.usuario.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ m.usuario.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ m.usuario.celular }}</p>
+            </td>
+            <td>{{ m.get_tipo_plan_display }}</td>
+            <td class="font-medium">{{ m.fecha_vencimiento }}</td>
+            <td class="text-amber-600 font-semibold">{% if m.dias_restantes == 0 %}¡Hoy!{% else %}{{ m.dias_restantes }} días{% endif %}</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                <button onclick="abrirWAFila(this)"
+                  class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> WhatsApp
+                </button>
+                <a href="{% url 'renovar_membresia' m.usuario.pk %}" class="btn-success py-1.5 px-3 text-xs">Adelantar</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- VALERAS AGOTADAS -->
+  {% if valeras_agotadas %}
+  <section id="sec-valera_agotada">
+    <div class="flex items-center gap-3 mb-4">
+      <h2 class="text-lg font-bold text-gray-900">🎟️ Valeras Agotadas</h2>
+      <span class="badge-valera">{{ valeras_agotadas.count }}</span>
+      <button onclick="abrirModal('valera_agotada')"
+        class="ml-auto inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+        <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> Notificar a todos
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <table class="w-full data-table">
+        <thead><tr><th>Usuario</th><th>Plan</th><th>Estado</th><th class="text-right">Acción</th></tr></thead>
+        <tbody id="tbody-valera_agotada">
+          {% for m in valeras_agotadas %}
+          <tr class="hover:bg-blue-50/50"
+              data-nombre="{{ m.usuario.nombre }}"
+              data-wa="57{{ m.usuario.celular }}"
+              data-seccion="valera_agotada">
+            <td>
+              <a href="{% url 'detalle_usuario' m.usuario.pk %}" class="font-medium text-gray-900 hover:text-brand-600">{{ m.usuario.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ m.usuario.celular }}</p>
+            </td>
+            <td>{{ m.get_tipo_plan_display }}</td>
+            <td class="text-red-600 font-semibold">0 visitas restantes</td>
+            <td class="text-right">
+              <div class="flex justify-end items-center gap-2">
+                <button onclick="abrirWAFila(this)"
+                  class="inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                  <svg class="w-3.5 h-3.5"><use href="#wa-icon"/></svg> WhatsApp
+                </button>
+                <a href="{% url 'renovar_membresia' m.usuario.pk %}" class="btn-primary py-1.5 px-3 text-xs">Renovar</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if total_alertas == 0 %}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
+    <div class="text-6xl mb-4">🎉</div>
+    <h3 class="text-xl font-bold text-gray-900 mb-2">¡Todo al día!</h3>
+    <p class="text-gray-500">No hay membresías vencidas ni próximas a vencer.</p>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- ── MODAL "NOTIFICAR A TODOS" ──────────────────────────────────────────── -->
+<div id="wa-modal" class="fixed inset-0 z-50 hidden">
+  <!-- Backdrop -->
+  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="cerrarModal()"></div>
+  <!-- Panel -->
+  <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-green-600">
+      <div>
+        <h3 id="modal-titulo" class="text-white font-bold text-base"></h3>
+        <p class="text-green-100 text-xs mt-0.5">Haz clic en cada botón para enviar el recordatorio</p>
+      </div>
+      <button onclick="cerrarModal()" class="text-white hover:text-green-100 text-xl font-bold leading-none">✕</button>
+    </div>
+    <!-- Mensaje editable -->
+    <div class="px-5 py-3 bg-green-50 border-b border-green-100">
+      <label class="block text-xs font-semibold text-green-800 mb-1">✏️ Mensaje (editable — usa {nombre} para personalizar)</label>
+      <textarea id="modal-mensaje" rows="4"
+        class="w-full text-xs text-gray-700 border border-green-200 rounded-lg p-2 resize-none focus:outline-none focus:ring-2 focus:ring-green-400"></textarea>
+    </div>
+    <!-- Lista de usuarios -->
+    <div id="modal-lista" class="flex-1 overflow-y-auto divide-y divide-gray-50"></div>
+    <!-- Footer -->
+    <div class="px-5 py-3 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
+      <p id="modal-contador" class="text-xs text-gray-500"></p>
+      <button onclick="cerrarModal()" class="text-xs text-gray-500 hover:text-gray-700 font-medium">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Plantillas desde la base de datos (inyectadas por Django)
+var PLANTILLAS = {
+  vencido:       "{{ plantillas.vencido|escapejs }}",
+  por_vencer:    "{{ plantillas.por_vencer|escapejs }}",
+  valera_agotada:"{{ plantillas.valera_agotada|escapejs }}",
+  cumpleanos:    "{{ plantillas.cumpleanos|escapejs }}",
+  proximo_cumpleanos: "{{ plantillas.cumpleanos|escapejs }}",
+  nuevos_usuarios: "¡Hola {nombre}! Bienvenido a The Brother's Gym. Estamos muy felices de tenerte con nosotros y empezar este camino juntos. 💪",
+  aniversarios: "¡Hola {nombre}! Hoy se cumple {tiempo} desde que empezaste a entrenar con nosotros en The Brother's Gym. ¡Muchas felicidades por tu constancia y vamos por más! 🏆"
+};
+
+function construirMensaje(template, nombre, tiempo) {
+  var msg = template.replace(/\{nombre\}/g, nombre);
+  if (tiempo) {
+    msg = msg.replace(/\{tiempo\}/g, tiempo);
+  }
+  return msg;
+}
+
+var filtroActivo = null;
+
+function filtrarSeccion(seccion, cardElement) {
+  var secciones = ['vencido', 'por_vencer', 'valera_agotada', 'cumpleanos', 'nuevos', 'sugeridos'];
+  var cumpleSecciones = ['sec-cumpleanos', 'sec-proximos_cumpleanos'];
+  var nuevosSecciones = ['sec-nuevos_usuarios', 'sec-aniversarios'];
+  
+  if (filtroActivo === seccion) {
+    filtroActivo = null;
+    
+    // Restaurar estilos de todas las tarjetas
+    document.querySelectorAll('[id^="card-"]').forEach(function(card) {
+      card.classList.remove('ring-2', 'ring-red-500', 'ring-amber-500', 'ring-blue-500', 'ring-purple-500', 'ring-emerald-500', 'ring-gray-500', 'ring-offset-2', 'scale-[1.02]', 'shadow-md');
+    });
+    
+    // Mostrar todas las secciones
+    secciones.forEach(function(sec) {
+      if (sec === 'cumpleanos') {
+        cumpleSecciones.forEach(function(cs) {
+          var el = document.getElementById(cs);
+          if (el) el.classList.remove('hidden');
+        });
+      } else if (sec === 'nuevos') {
+        nuevosSecciones.forEach(function(ns) {
+          var el = document.getElementById(ns);
+          if (el) el.classList.remove('hidden');
+        });
+      } else {
+        var el = document.getElementById('sec-' + sec);
+        if (el) el.classList.remove('hidden');
+      }
+    });
+  } else {
+    filtroActivo = seccion;
+    
+    // Quitar estilos a todas las tarjetas
+    document.querySelectorAll('[id^="card-"]').forEach(function(card) {
+      card.classList.remove('ring-2', 'ring-red-500', 'ring-amber-500', 'ring-blue-500', 'ring-purple-500', 'ring-emerald-500', 'ring-gray-500', 'ring-offset-2', 'scale-[1.02]', 'shadow-md');
+    });
+    
+    // Aplicar estilo destacado a la tarjeta activa
+    var ringColor = 'ring-red-500';
+    if (seccion === 'por_vencer') ringColor = 'ring-amber-500';
+    if (seccion === 'valera_agotada') ringColor = 'ring-blue-500';
+    if (seccion === 'cumpleanos') ringColor = 'ring-purple-500';
+    if (seccion === 'nuevos') ringColor = 'ring-emerald-500';
+    if (seccion === 'sugeridos') ringColor = 'ring-gray-500';
+    
+    cardElement.classList.add('ring-2', ringColor, 'ring-offset-2', 'scale-[1.02]', 'shadow-md');
+    
+    // Filtrar secciones
+    secciones.forEach(function(sec) {
+      if (sec === 'cumpleanos') {
+        cumpleSecciones.forEach(function(cs) {
+          var el = document.getElementById(cs);
+          if (el) {
+            if (seccion === 'cumpleanos') el.classList.remove('hidden');
+            else el.classList.add('hidden');
+          }
+        });
+      } else if (sec === 'nuevos') {
+        nuevosSecciones.forEach(function(ns) {
+          var el = document.getElementById(ns);
+          if (el) {
+            if (seccion === 'nuevos') el.classList.remove('hidden');
+            else el.classList.add('hidden');
+          }
+        });
+      } else {
+        var el = document.getElementById('sec-' + sec);
+        if (el) {
+          if (sec === seccion) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        }
+      }
+    });
+  }
+}
+
+// Botón individual por fila
+function abrirWAFila(btn) {
+  var tr      = btn.closest('tr');
+  var numero  = tr.getAttribute('data-wa');
+  var nombre  = tr.getAttribute('data-nombre');
+  var seccion = tr.getAttribute('data-seccion');
+  var tiempo  = tr.getAttribute('data-tiempo') || '';
+  var template = document.getElementById('modal-mensaje') &&
+                 document.getElementById('wa-modal').dataset.seccion === seccion
+                 ? document.getElementById('modal-mensaje').value
+                 : PLANTILLAS[seccion] || '';
+  var mensaje = construirMensaje(template, nombre, tiempo);
+  window.open('https://wa.me/' + numero + '?text=' + encodeURIComponent(mensaje), '_blank');
+}
+
+// Abrir modal "Notificar a todos"
+function abrirModal(seccion) {
+  var titulos = {
+    vencido:       '🔴 Membresías Vencidas',
+    por_vencer:    '⏰ Por Vencer',
+    valera_agotada:'🎟️ Valeras Agotadas',
+    cumpleanos:    '🎂 Cumpleaños de Hoy',
+    proximo_cumpleanos: '🎁 Próximos Cumpleaños',
+    nuevos_usuarios: '🌟 Nuevos Usuarios (Hoy)',
+    aniversarios: '🏆 Aniversarios de Entrenamiento'
+  };
+
+  var tbody = document.getElementById('tbody-' + seccion);
+  if (!tbody) return;
+  var filas = tbody.querySelectorAll('tr[data-wa]');
+
+  // Poner template en textarea
+  document.getElementById('modal-mensaje').value = PLANTILLAS[seccion] || '';
+  document.getElementById('modal-titulo').textContent = titulos[seccion] + ' — ' + filas.length + ' usuario(s)';
+  document.getElementById('modal-contador').textContent = filas.length + ' usuario(s) en esta sección';
+  document.getElementById('wa-modal').dataset.seccion = seccion;
+
+  // Construir lista
+  var lista = document.getElementById('modal-lista');
+  lista.innerHTML = '';
+  filas.forEach(function(fila) {
+    var nombre = fila.getAttribute('data-nombre');
+    var numero = fila.getAttribute('data-wa');
+    var tiempo = fila.getAttribute('data-tiempo') || '';
+    var item   = document.createElement('div');
+    item.className = 'flex items-center justify-between gap-3 px-5 py-3 hover:bg-gray-50';
+    item.innerHTML =
+      '<div>' +
+        '<p class="font-medium text-sm text-gray-800">' + nombre + '</p>' +
+        '<p class="text-xs text-gray-400">' + numero + (tiempo ? ' • ' + tiempo : '') + '</p>' +
+      '</div>' +
+      '<button onclick="enviarDesdeModal(this, \'' + numero + '\', \'' + nombre.replace(/'/g,'\\\'') + '\', \'' + tiempo + '\')" ' +
+        'class="flex-shrink-0 inline-flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 px-3 rounded-lg transition-colors">' +
+        '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><use href="#wa-icon"/></svg> Enviar' +
+      '</button>';
+    lista.appendChild(item);
+  });
+
+  document.getElementById('wa-modal').classList.remove('hidden');
+}
+
+function enviarDesdeModal(btn, numero, nombre, tiempo) {
+  var template = document.getElementById('modal-mensaje').value;
+  var mensaje  = construirMensaje(template, nombre, tiempo);
+  window.open('https://wa.me/' + numero + '?text=' + encodeURIComponent(mensaje), '_blank');
+  // Marcar como enviado
+  btn.textContent = '✓ Enviado';
+  btn.disabled = true;
+  btn.className = btn.className.replace('bg-green-600 hover:bg-green-700', 'bg-gray-300 cursor-not-allowed');
+}
+
+function cerrarModal() {
+  document.getElementById('wa-modal').classList.add('hidden');
+}
+
+// Filtro de sugeridos
+function filtrarSugeridos() {
+  var nombreQuery = document.getElementById('filtro-nombre-sugeridos').value.toLowerCase();
+  var mesQuery = document.getElementById('filtro-mes-sugeridos').value;
+  
+  var tbody = document.getElementById('tbody-sugeridos');
+  if (!tbody) return;
+  var trs = tbody.querySelectorAll('tr');
+  
+  trs.forEach(function(tr) {
+    var nombre = tr.getAttribute('data-nombre') || '';
+    var mes = tr.getAttribute('data-mes') || '';
+    
+    var coincideNombre = nombre.includes(nombreQuery);
+    var coincideMes = (mesQuery === '' || mes === mesQuery);
+    
+    if (coincideNombre && coincideMes) {
+      tr.style.display = '';
+    } else {
+      tr.style.display = 'none';
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,573 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} — The Brother's Gym{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_subtitle %}{% if usuario %}Editando información personal{% else %}Completa los datos del nuevo miembro{% endif %}{% endblock %}
+
+{% block header_actions %}
+  {% if usuario %}
+  <a href="{% url 'detalle_usuario' usuario.pk %}" class="btn-secondary">← Volver al perfil</a>
+  {% else %}
+  <a href="{% url 'lista_usuarios' %}" class="btn-secondary">← Volver a usuarios</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <!-- Errores generales -->
+      {% if form.non_field_errors %}
+      <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-6 text-sm text-red-700">
+        {{ form.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <!-- Información personal -->
+      <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">1</span>
+        Información Personal
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <!-- Nombre -->
+        <div class="sm:col-span-2">
+          <label class="form-label">{{ form.nombre.label }}</label>
+          {{ form.nombre }}
+          {% if form.nombre.errors %}<p class="text-red-500 text-xs mt-1">{{ form.nombre.errors.0 }}</p>{% endif %}
+        </div>
+        <!-- Cédula -->
+        <div>
+          <label class="form-label">{{ form.cedula.label }}</label>
+          {{ form.cedula }}
+          {% if form.cedula.errors %}<p class="text-red-500 text-xs mt-1">{{ form.cedula.errors.0 }}</p>{% endif %}
+        </div>
+        <!-- Celular -->
+        <div>
+          <label class="form-label">{{ form.celular.label }}</label>
+          {{ form.celular }}
+          {% if form.celular.errors %}<p class="text-red-500 text-xs mt-1">{{ form.celular.errors.0 }}</p>{% endif %}
+        </div>
+        <!-- Fecha de Nacimiento -->
+        <div>
+          <label class="form-label">{{ form.fecha_nacimiento.label }}</label>
+          {{ form.fecha_nacimiento }}
+          {% if form.fecha_nacimiento.errors %}<p class="text-red-500 text-xs mt-1">{{ form.fecha_nacimiento.errors.0 }}</p>{% endif %}
+        </div>
+        <!-- Género -->
+        <div>
+          <label class="form-label">{{ form.genero.label }}</label>
+          {{ form.genero }}
+          {% if form.genero.errors %}<p class="text-red-500 text-xs mt-1">{{ form.genero.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <!-- Información física -->
+      <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">2</span>
+        Información Física
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+        <!-- Peso -->
+        <div>
+          <label class="form-label">{{ form.peso.label }}</label>
+          {{ form.peso }}
+          {% if form.peso.errors %}<p class="text-red-500 text-xs mt-1">{{ form.peso.errors.0 }}</p>{% endif %}
+        </div>
+        <!-- Altura -->
+        <div>
+          <label class="form-label">{{ form.altura.label }}</label>
+          {{ form.altura }}
+          {% if form.altura.errors %}<p class="text-red-500 text-xs mt-1">{{ form.altura.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <!-- ── Sección Consentimiento Informado ── -->
+      <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2 pt-4 border-t border-gray-100">
+        <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">3</span>
+        Consentimiento Informado
+      </h3>
+
+      <div class="mb-6 rounded-2xl border border-gray-200 bg-gray-50 p-5">
+        <!-- Indicador dinámico de tipo de formato -->
+        <div id="consent-type-badge" class="hidden mb-3">
+          <span id="consent-type-text" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full"></span>
+        </div>
+
+        <!-- Texto resumido del consentimiento -->
+        <p class="text-sm text-gray-600 mb-4 leading-relaxed">
+          Antes de registrar al usuario, debe aceptar el formato de consentimiento informado de <strong>The Brother's Gym</strong>.
+          Puede leer el documento completo antes de aceptar.
+        </p>
+
+        <!-- Botón para ver el formato completo -->
+        <button type="button" id="btn-ver-consentimiento"
+          onclick="abrirModalConsentimiento()"
+          class="inline-flex items-center gap-2 px-4 py-2 mb-4 text-sm font-semibold text-brand-700 bg-brand-50 border border-brand-200 rounded-xl hover:bg-brand-100 transition-all duration-200">
+          📄 Ver formato completo de consentimiento
+        </button>
+
+        <!-- Casilla de aceptación -->
+        <label id="consent-label" for="id_acepta_consentimiento" class="flex items-start gap-3 cursor-pointer group">
+          <div class="relative mt-0.5">
+            <input type="checkbox" id="id_acepta_consentimiento" name="acepta_consentimiento"
+              class="w-5 h-5 rounded border-2 border-gray-300 text-brand-600 focus:ring-brand-500 focus:ring-2 cursor-pointer transition-all"
+              required>
+          </div>
+          <span class="text-sm text-gray-700 leading-snug group-hover:text-gray-900 transition-colors">
+            <strong id="consent-check-label">Declaro haber leído y acepto los términos del consentimiento informado</strong>
+            de The Brother's Gym, y autorizo la inscripción y participación en las actividades físicas del gimnasio.
+          </span>
+        </label>
+      </div>
+
+      {% if form_renovacion %}
+      <!-- Selección de Tarifa Inicial -->
+      <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2 pt-4 border-t border-gray-100">
+        <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">4</span>
+        Asignar Tarifa y Membresía
+      </h3>
+      
+      {% if form_renovacion.non_field_errors %}
+      <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-6 text-sm text-red-700">
+        {{ form_renovacion.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <div class="mb-6">
+        <div class="flex justify-between items-center mb-1">
+          <label class="form-label font-bold text-gray-800 mb-0">{{ form_renovacion.tipo_plan.label }}</label>
+          <span id="tarifa_oficial_badge" class="hidden px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-md border border-emerald-200 transition-all"></span>
+        </div>
+        {{ form_renovacion.tipo_plan }}
+        {% if form_renovacion.tipo_plan.errors %}<p class="text-red-500 text-xs mt-1">{{ form_renovacion.tipo_plan.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6 p-5 bg-gray-50 rounded-2xl border border-gray-100">
+        <div>
+          <label class="form-label font-bold text-gray-800">{{ form_renovacion.metodo_pago.label }}</label>
+          {{ form_renovacion.metodo_pago }}
+          {% if form_renovacion.metodo_pago.errors %}<p class="text-red-500 text-xs mt-1">{{ form_renovacion.metodo_pago.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label class="form-label font-bold text-gray-800 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-2">
+            <span>{{ form_renovacion.valor_pagado.label }}</span>
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-md border border-brand-200 hover:bg-brand-100 transition-colors">
+              <input type="checkbox" id="chk_ajuste_precio" class="rounded text-brand-600 focus:ring-brand-500 w-3.5 h-3.5">
+              <span>Aplicar Ajuste de Precio</span>
+            </label>
+          </label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-gray-500 font-medium">$</span>
+            {{ form_renovacion.valor_pagado }}
+          </div>
+          {% if form_renovacion.valor_pagado.errors %}<p class="text-red-500 text-xs mt-1">{{ form_renovacion.valor_pagado.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <!-- Campos dinámicos de pago mixto -->
+      <div id="mixto_fields" class="hidden grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-4 border border-brand-200 bg-brand-50 rounded-xl">
+        <div>
+          <label class="form-label text-brand-900">{{ form_renovacion.valor_efectivo.label }}</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-gray-500">$</span>
+            {{ form_renovacion.valor_efectivo }}
+          </div>
+          {% if form_renovacion.valor_efectivo.errors %}<p class="text-red-500 text-xs mt-1">{{ form_renovacion.valor_efectivo.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="form-label text-brand-900">{{ form_renovacion.valor_consignacion.label }}</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-gray-500">$</span>
+            {{ form_renovacion.valor_consignacion }}
+          </div>
+          {% if form_renovacion.valor_consignacion.errors %}<p class="text-red-500 text-xs mt-1">{{ form_renovacion.valor_consignacion.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div id="referencia_field" class="hidden mb-6">
+        <label class="form-label">{{ form_renovacion.referencia_consignacion.label }}</label>
+        {{ form_renovacion.referencia_consignacion }}
+        {% if form_renovacion.referencia_consignacion.errors %}<p class="text-red-500 text-xs mt-1">{{ form_renovacion.referencia_consignacion.errors.0 }}</p>{% endif %}
+      </div>
+      
+      <div class="mb-8">
+        <label class="form-label">{{ form_renovacion.observacion.label }}</label>
+        {{ form_renovacion.observacion }}
+        {% if form_renovacion.observacion.errors %}<p class="text-red-500 text-xs mt-1">{{ form_renovacion.observacion.errors.0 }}</p>{% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Botones -->
+      <div class="flex gap-3">
+        {% if usuario %}
+        <a href="{% url 'detalle_usuario' usuario.pk %}" class="btn-secondary">Cancelar</a>
+        {% else %}
+        <a href="{% url 'lista_usuarios' %}" class="btn-secondary">Cancelar</a>
+        {% endif %}
+        <button type="submit" class="btn-primary flex-1 justify-center">
+          {% if not usuario %}➕ {% endif %}{{ accion }}
+        </button>
+      </div>
+
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Modal Consentimiento Informado -->
+<div id="consentimientoModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center backdrop-blur-sm p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+
+    <!-- Header del modal -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50 rounded-t-2xl flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <div id="modal-consent-icon" class="w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold">📄</div>
+        <div>
+          <h2 id="modal-consent-title" class="text-base font-bold text-gray-900">Formato de Consentimiento Informado</h2>
+          <p id="modal-consent-subtitle" class="text-xs text-gray-500">The Brother's Gym — Carrera 9 # 12-58</p>
+        </div>
+      </div>
+      <button type="button" onclick="cerrarModalConsentimiento()"
+        class="w-8 h-8 rounded-lg hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors text-xl font-bold">
+        ×
+      </button>
+    </div>
+
+    <!-- Cuerpo scrollable -->
+    <div class="overflow-y-auto flex-1 px-6 py-5 text-sm text-gray-700 leading-relaxed space-y-4">
+
+      <!-- ═══ CONTENIDO MENOR DE EDAD ═══ -->
+      <div id="consent-menor">
+        <div class="text-center mb-5">
+          <h3 class="text-base font-bold text-gray-900 uppercase tracking-wide">FORMATO DE CONSENTIMIENTO INFORMADO PARA MENOR DE EDAD</h3>
+        </div>
+        <p class="mb-4">
+          Yo, <span class="inline-block border-b border-gray-400 w-48 mx-1">&nbsp;</span>, identificado(a) con cédula de ciudadanía No.
+          <span class="inline-block border-b border-gray-400 w-36 mx-1">&nbsp;</span>, en calidad de padre, madre o acudiente del menor de edad:
+        </p>
+        <div class="bg-gray-50 rounded-xl border border-gray-200 p-4 mb-4 space-y-2">
+          <p><strong>Nombre del menor:</strong> <span class="inline-block border-b border-gray-400 w-52 mx-1">&nbsp;</span></p>
+          <p><strong>Documento de identidad:</strong> <span class="inline-block border-b border-gray-400 w-36 mx-1">&nbsp;</span></p>
+          <p><strong>Edad:</strong> <span class="inline-block border-b border-gray-400 w-16 mx-1">&nbsp;</span></p>
+        </div>
+        <p class="mb-4">
+          Declaro de forma libre, voluntaria y en pleno uso de mis facultades mentales que autorizo la inscripción y participación del menor en las actividades físicas realizadas en las instalaciones de <strong>THE BROTHER'S GYM</strong>.
+        </p>
+        <p class="font-semibold mb-3">Manifiesto que:</p>
+        <ol class="list-decimal list-outside pl-5 space-y-2.5 mb-4">
+          <li>El menor se encuentra en condiciones físicas y de salud adecuadas para realizar actividad física.</li>
+          <li>Me comprometo a informar cualquier condición médica, lesión o limitación que pueda afectar su entrenamiento.</li>
+          <li>Entiendo que toda actividad física implica riesgos de lesiones leves, moderadas o graves.</li>
+          <li>Autorizo al menor a utilizar las instalaciones y equipos del gimnasio bajo la supervisión del personal encargado.</li>
+          <li>El menor se compromete a seguir las normas del gimnasio y las indicaciones de los entrenadores.</li>
+          <li>Eximo de responsabilidad a <strong>THE BROTHER'S GYM</strong> y a su personal por cualquier accidente, lesión o situación derivada del uso inadecuado de los equipos o del incumplimiento de las normas establecidas.</li>
+          <li>Autorizo, en caso de emergencia, la atención básica de primeros auxilios y el traslado a un centro asistencial si fuese necesario.</li>
+        </ol>
+        <p class="mb-5 font-medium">Declaro que he leído, comprendido y aceptado los términos del presente documento.</p>
+        <div class="grid grid-cols-2 gap-6 pt-4 border-t border-gray-200">
+          <div>
+            <p class="font-bold text-gray-800 mb-3 uppercase text-xs tracking-wider">Datos del Acudiente</p>
+            <div class="space-y-3 text-xs">
+              <p>Nombre: <span class="inline-block border-b border-gray-400 w-full">&nbsp;</span></p>
+              <p>Cédula: <span class="inline-block border-b border-gray-400 w-full">&nbsp;</span></p>
+              <p>Teléfono: <span class="inline-block border-b border-gray-400 w-full">&nbsp;</span></p>
+              <p>Firma: <span class="inline-block border-b border-gray-400 w-full">&nbsp;</span></p>
+            </div>
+          </div>
+          <div>
+            <p class="font-bold text-gray-800 mb-3 uppercase text-xs tracking-wider">Datos del Menor</p>
+            <div class="space-y-3 text-xs">
+              <p>Nombre: <span class="inline-block border-b border-gray-400 w-full">&nbsp;</span></p>
+              <p>Firma: <span class="inline-block border-b border-gray-400 w-full">&nbsp;</span></p>
+              <p>Fecha: <span class="inline-block border-b border-gray-400 w-full">&nbsp;</span></p>
+            </div>
+          </div>
+        </div>
+        <div class="text-center mt-5 text-xs text-gray-400">
+          <p class="font-semibold text-gray-600">THE BROTHER'S GYM</p>
+          <p>Carrera 9 # 12-58</p>
+        </div>
+      </div>
+
+      <!-- ═══ CONTENIDO MAYOR DE EDAD ═══ -->
+      <div id="consent-mayor" class="hidden">
+        <div class="text-center mb-5">
+          <h3 class="text-base font-bold text-gray-900 uppercase tracking-wide">FORMATO DE CONSENTIMIENTO INFORMADO</h3>
+        </div>
+        <p class="mb-4">
+          Yo, <span class="inline-block border-b border-gray-400 w-48 mx-1">&nbsp;</span>, identificado(a) con cédula de ciudadanía No.
+          <span class="inline-block border-b border-gray-400 w-36 mx-1">&nbsp;</span>:
+        </p>
+        <div class="bg-gray-50 rounded-xl border border-gray-200 p-4 mb-4 space-y-2">
+          <p><strong>Nombre:</strong> <span class="inline-block border-b border-gray-400 w-52 mx-1">&nbsp;</span></p>
+          <p><strong>Documento de identidad:</strong> <span class="inline-block border-b border-gray-400 w-36 mx-1">&nbsp;</span></p>
+          <p><strong>Fecha de nacimiento:</strong> <span class="inline-block border-b border-gray-400 w-36 mx-1">&nbsp;</span></p>
+          <p><strong>Teléfono:</strong> <span class="inline-block border-b border-gray-400 w-36 mx-1">&nbsp;</span></p>
+        </div>
+        <p class="mb-4">
+          Declaro de forma libre, voluntaria y en pleno uso de mis facultades mentales que autorizo mi inscripción y participación en las actividades físicas realizadas en las instalaciones de <strong>THE BROTHER'S GYM</strong>.
+        </p>
+        <p class="font-semibold mb-3">Manifiesto que:</p>
+        <ol class="list-decimal list-outside pl-5 space-y-2.5 mb-4">
+          <li>Me encuentro en condiciones físicas y de salud adecuadas para realizar actividad física.</li>
+          <li>Me comprometo a informar cualquier condición médica, lesión o limitación que pueda afectar mi entrenamiento.</li>
+          <li>Entiendo que toda actividad física implica riesgos de lesiones leves, moderadas o graves, y los asumo de manera voluntaria.</li>
+          <li>Autorizo el uso de las instalaciones y equipos del gimnasio bajo las normas establecidas.</li>
+          <li>Me comprometo a seguir las normas del gimnasio y las indicaciones del personal entrenador.</li>
+          <li>Eximo de responsabilidad a <strong>THE BROTHER'S GYM</strong> y a su personal por cualquier accidente, lesión o situación derivada del uso inadecuado de los equipos o del incumplimiento de las normas establecidas.</li>
+          <li>Autorizo, en caso de emergencia, la atención básica de primeros auxilios y el traslado a un centro asistencial si fuese necesario.</li>
+        </ol>
+        <p class="mb-5 font-medium">Declaro que he leído, comprendido y aceptado los términos del presente documento.</p>
+        <div class="pt-4 border-t border-gray-200">
+          <div class="space-y-3 text-xs">
+            <p>Nombre: <span class="inline-block border-b border-gray-400 w-64">&nbsp;</span></p>
+            <p>Firma: <span class="inline-block border-b border-gray-400 w-64">&nbsp;</span></p>
+            <p>Fecha: <span class="inline-block border-b border-gray-400 w-40">&nbsp;</span></p>
+          </div>
+        </div>
+        <div class="text-center mt-5 text-xs text-gray-400">
+          <p class="font-semibold text-gray-600">THE BROTHER'S GYM</p>
+          <p>Carrera 9 # 12-58</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer del modal -->
+    <div class="flex-shrink-0 px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl flex gap-3">
+      <button type="button" onclick="cerrarModalConsentimiento()"
+        class="flex-1 btn-secondary justify-center">
+        Cerrar
+      </button>
+      <button type="button" onclick="aceptarYCerrar()"
+        class="flex-1 btn-primary justify-center">
+        ✅ He leído y acepto
+      </button>
+    </div>
+
+  </div>
+</div>
+
+{% if form_renovacion %}
+<!-- JSON con precios para JavaScript -->
+{{ precios_dict|json_script:"precios-data" }}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const dataEl = document.getElementById('precios-data');
+    if(!dataEl) return;
+    
+    const preciosDict = JSON.parse(dataEl.textContent);
+    
+    const planSelect   = document.getElementById('id_tipo_plan');
+    const valorInput   = document.getElementById('id_valor_pagado');
+    const metodoSelect = document.getElementById('id_metodo_pago');
+    
+    const mixtoFields  = document.getElementById('mixto_fields');
+    const refField     = document.getElementById('referencia_field');
+    
+    const badgeEl = document.getElementById('tarifa_oficial_badge');
+    
+    function refreshBadge() {
+      const plan = planSelect ? planSelect.value : null;
+      if (plan && preciosDict[plan]) {
+        if (badgeEl) {
+          badgeEl.textContent = 'Tarifa Oficial: $' + Number(preciosDict[plan]).toLocaleString('es-CO');
+          badgeEl.classList.remove('hidden');
+        }
+      } else {
+        if (badgeEl) {
+          badgeEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function updatePrice() {
+      const plan = planSelect.value;
+      if (plan && preciosDict[plan]) {
+        valorInput.value = preciosDict[plan];
+        const chk = document.getElementById('chk_ajuste_precio');
+        if (chk && chk.checked) {
+          chk.checked = false;
+          chk.dispatchEvent(new Event('change'));
+        }
+      }
+      refreshBadge();
+    }
+    
+    if(planSelect) {
+        planSelect.addEventListener('change', updatePrice);
+        if (!valorInput.value && planSelect.value) {
+          valorInput.value = preciosDict[planSelect.value];
+        }
+        refreshBadge();
+    }
+
+    const chkPrecio = document.getElementById('chk_ajuste_precio');
+    const observacionText = document.getElementById('id_observacion');
+    
+    if (chkPrecio) {
+      chkPrecio.addEventListener('change', function() {
+        if (this.checked) {
+          valorInput.removeAttribute('readonly');
+          valorInput.classList.remove('bg-gray-50', 'cursor-not-allowed');
+          if (observacionText) {
+             observacionText.setAttribute('required', 'required');
+             observacionText.classList.add('border-red-300', 'ring-1', 'ring-red-300', 'bg-red-50/10');
+             observacionText.placeholder = '⚠ JUSTIFICACIÓN REQUERIDA: Explica por qué se modificó la tarifa oficial...';
+          }
+        } else {
+          valorInput.setAttribute('readonly', 'readonly');
+          valorInput.classList.add('bg-gray-50', 'cursor-not-allowed');
+          if (planSelect.value && preciosDict[planSelect.value]) {
+            valorInput.value = preciosDict[planSelect.value];
+          }
+          if (observacionText) {
+             observacionText.removeAttribute('required');
+             observacionText.classList.remove('border-red-300', 'ring-1', 'ring-red-300', 'bg-red-50/10');
+             observacionText.placeholder = 'Notas adicionales...';
+          }
+        }
+      });
+      // Initial state
+      if (valorInput.value && planSelect.value && preciosDict[planSelect.value] && String(valorInput.value) !== String(preciosDict[planSelect.value])) {
+         chkPrecio.checked = true;
+         chkPrecio.dispatchEvent(new Event('change'));
+      }
+    }
+
+    function toggleMetodoFields() {
+      if(!metodoSelect) return;
+      const metodo = metodoSelect.value;
+      
+      if (metodo === 'MIXTO') {
+        mixtoFields.classList.remove('hidden');
+        mixtoFields.classList.add('grid');
+        refField.classList.remove('hidden');
+      } else if (metodo === 'CONSIGNACION') {
+        mixtoFields.classList.add('hidden');
+        mixtoFields.classList.remove('grid');
+        refField.classList.remove('hidden');
+      } else {
+        // EFECTIVO
+        mixtoFields.classList.add('hidden');
+        mixtoFields.classList.remove('grid');
+        refField.classList.add('hidden');
+      }
+    }
+    
+    if(metodoSelect) {
+        metodoSelect.addEventListener('change', toggleMetodoFields);
+        toggleMetodoFields(); 
+    }
+  });
+</script>
+{% endif %}
+
+<script>
+  // ─── Lógica del Consentimiento Informado ───────────────────────────────────
+
+  // Determina si el usuario es menor según la fecha de nacimiento ingresada
+  function calcularEdad(fechaStr) {
+    if (!fechaStr) return null;
+    const hoy = new Date();
+    const nac = new Date(fechaStr);
+    if (isNaN(nac.getTime())) return null;
+    let edad = hoy.getFullYear() - nac.getFullYear();
+    const m = hoy.getMonth() - nac.getMonth();
+    if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
+    return edad;
+  }
+
+  function esMenorDeEdad() {
+    const fechaInput = document.getElementById('id_fecha_nacimiento');
+    if (!fechaInput || !fechaInput.value) return null; // desconocido
+    const edad = calcularEdad(fechaInput.value);
+    if (edad === null) return null;
+    return edad < 18;
+  }
+
+  function actualizarBadgeConsentimiento() {
+    const menor = esMenorDeEdad();
+    const badge = document.getElementById('consent-type-badge');
+    const badgeText = document.getElementById('consent-type-text');
+    const checkLabel = document.getElementById('consent-check-label');
+
+    if (menor === null) {
+      badge.classList.add('hidden');
+      return;
+    }
+    badge.classList.remove('hidden');
+
+    if (menor) {
+      badgeText.textContent = '👶 Menor de Edad — Se requiere consentimiento del acudiente';
+      badgeText.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+      if (checkLabel) checkLabel.textContent = 'El acudiente declara haber leído y acepta el consentimiento informado para menor de edad';
+    } else {
+      badgeText.textContent = '🧑 Mayor de Edad — Consentimiento personal';
+      badgeText.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+      if (checkLabel) checkLabel.textContent = 'Declaro haber leído y acepto los términos del consentimiento informado';
+    }
+  }
+
+  // Escuchar cambios en la fecha de nacimiento
+  document.addEventListener('DOMContentLoaded', function() {
+    const fechaInput = document.getElementById('id_fecha_nacimiento');
+    if (fechaInput) {
+      fechaInput.addEventListener('change', actualizarBadgeConsentimiento);
+      fechaInput.addEventListener('input', actualizarBadgeConsentimiento);
+      actualizarBadgeConsentimiento();
+    }
+  });
+
+  function abrirModalConsentimiento() {
+    const menor = esMenorDeEdad();
+    const modalMenor = document.getElementById('consent-menor');
+    const modalMayor = document.getElementById('consent-mayor');
+    const modalTitle = document.getElementById('modal-consent-title');
+    const modalIcon  = document.getElementById('modal-consent-icon');
+
+    // Por defecto, si no hay fecha: mostrar menor (formulario más completo)
+    if (menor === false) {
+      // Mayor de edad
+      modalMenor.classList.add('hidden');
+      modalMayor.classList.remove('hidden');
+      modalTitle.textContent = 'Consentimiento Informado — Mayor de Edad';
+      modalIcon.textContent = '🧑';
+    } else {
+      // Menor de edad o sin fecha
+      modalMenor.classList.remove('hidden');
+      modalMayor.classList.add('hidden');
+      modalTitle.textContent = 'Consentimiento Informado para Menor de Edad';
+      modalIcon.textContent = '👶';
+    }
+
+    document.getElementById('consentimientoModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function cerrarModalConsentimiento() {
+    document.getElementById('consentimientoModal').classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function aceptarYCerrar() {
+    const chk = document.getElementById('id_acepta_consentimiento');
+    if (chk) chk.checked = true;
+    cerrarModalConsentimiento();
+  }
+
+  // Cerrar modal al hacer clic fuera
+  document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('consentimientoModal').addEventListener('click', function(e) {
+      if (e.target === this) cerrarModalConsentimiento();
+    });
+  });
+</script>
+{% endblock %}

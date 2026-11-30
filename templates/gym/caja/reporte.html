@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ titulo }} — The Brother's Gym</title>
+  <style>body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }</style>
+  {% load static %}
+  <!-- Flatpickr CSS -->
+  <link rel="stylesheet" href="{% static 'flatpickr.min.css' %}">
+  {% load humanize %}
+  <style>
+    :root {
+      --brand: #a68c34;
+      --brand-light: #fffdf0;
+      --emerald: #059669;
+      --red: #dc2626;
+      --amber: #d97706;
+      --blue: #2563eb;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+    }
+
+    /* ── @page (impresión A4) ───────────────────────── */
+    @page {
+      size: A4 portrait;
+      margin: 12mm 12mm 14mm 12mm;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* ── Top bar (solo pantalla) ───────────────────── */
+    .screen-only {
+      background: linear-gradient(135deg, #0a0a0a 0%, #1c1c1c 100%);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,.3);
+      border-bottom: 1px solid rgba(245,223,135,0.15);
+    }
+    .screen-only h1 { color: white; font-size: 15px; font-weight: 700; }
+    .screen-only p  { color: rgba(255,255,255,.6); font-size: 11px; margin-top: 2px; }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      padding: 7px 16px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: all .15s ease;
+    }
+    .btn-download { background: #10b981; color: white; }
+    .btn-download:hover { background: #059669; }
+    .btn-print    { background: #f5df87; color: #0a0a0a; }
+    .btn-print:hover { background: #e1ca6b; }
+    .btn-period   { background: rgba(255,255,255,0.06); color: white; border: 1px solid rgba(255,255,255,0.15); }
+    .btn-period:hover  { background: rgba(255,255,255,.12); }
+    .btn-period.active { background: #f5df87; color: #0a0a0a; border-color: #f5df87; }
+
+    /* ── Page wrapper ──────────────────────────────── */
+    .page {
+      max-width: 860px;
+      margin: 28px auto;
+      padding: 0 16px 60px;
+    }
+
+    /* ── Report header ─────────────────────────────── */
+    .report-header {
+      background: white;
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 16px;
+      border: 1px solid var(--gray-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
+    }
+    .gym-logo { display: flex; align-items: center; gap: 12px; }
+    .gym-logo-img {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05);
+    }
+    .gym-name { font-size: 19px; font-weight: 900; color: var(--gray-900); }
+    .gym-sub  { font-size: 11px; color: var(--gray-400); margin-top: 1px; }
+    .report-meta { text-align: right; }
+    .report-title { font-size: 16px; font-weight: 800; color: var(--brand); }
+    .report-date  { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+    .periodo-badge {
+      display: inline-block; margin-top: 6px;
+      padding: 2px 10px; border-radius: 20px;
+      font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+      background: var(--brand-light); color: var(--brand);
+    }
+
+    /* ── KPI table (HTML table — print-safe) ────────── */
+    .kpi-table { width: 100%; border-collapse: separate; border-spacing: 10px; margin-bottom: 14px; }
+    .kpi-cell {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 14px 16px;
+      width: 25%;
+      vertical-align: top;
+    }
+    .kpi-icon  { font-size: 18px; margin-bottom: 4px; }
+    .kpi-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-400); margin-bottom: 4px; }
+    .kpi-value { font-size: 20px; font-weight: 900; color: var(--gray-900); }
+    .kpi-value.green  { color: var(--emerald); }
+    .kpi-value.red    { color: var(--red); }
+    .kpi-value.blue   { color: var(--blue); }
+    .kpi-value.purple { color: var(--brand); }
+
+    /* ── Sections ──────────────────────────────────── */
+    .section {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      background: var(--gray-50);
+    }
+    .section-title {
+      font-weight: 800; font-size: 13px; color: var(--gray-800);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .section-badge {
+      background: var(--brand-light); color: var(--brand);
+      padding: 2px 9px; border-radius: 20px; font-size: 10px; font-weight: 700;
+    }
+
+    /* ── Tables ────────────────────────────────────── */
+    table.data-table { width: 100%; border-collapse: collapse; }
+    table.data-table thead tr { background: var(--gray-50); }
+    table.data-table th {
+      padding: 8px 16px;
+      text-align: left; font-size: 9px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: var(--gray-400); border-bottom: 1px solid var(--gray-100);
+    }
+    table.data-table td {
+      padding: 9px 16px; font-size: 11px;
+      border-bottom: 1px solid var(--gray-50); color: var(--gray-800);
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+
+    .text-right { text-align: right; }
+    .font-bold  { font-weight: 700; }
+    .text-green { color: var(--emerald); font-weight: 700; }
+    .text-red   { color: var(--red); font-weight: 700; }
+    .text-gray  { color: var(--gray-400); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 8px; border-radius: 20px; font-size: 9px; font-weight: 700;
+    }
+    .badge-efectivo { background: #d1fae5; color: var(--emerald); }
+    .badge-transf   { background: #dbeafe; color: var(--blue); }
+    .badge-vencido  { background: #fee2e2; color: var(--red); }
+    .badge-proximo  { background: #fef3c7; color: var(--amber); }
+
+    /* ── Totals row ────────────────────────────────── */
+    .totals-row {
+      display: flex; justify-content: flex-end;
+      padding: 12px 20px;
+      border-top: 1px solid var(--gray-100);
+    }
+    .totals-row table { width: auto; min-width: 230px; }
+    .totals-row td { padding: 4px 7px; border: none; font-size: 11px; }
+
+    /* ── Day separator ─────────────────────────────── */
+    .day-separator {
+      background: #1e1b4b;
+      color: white;
+      padding: 8px 16px;
+      font-weight: 700; font-size: 11px; letter-spacing: .03em;
+    }
+
+    /* ── Empty state ───────────────────────────────── */
+    .empty-state { padding: 24px; text-align: center; color: var(--gray-400); }
+    .empty-state .icon { font-size: 26px; margin-bottom: 6px; }
+
+    /* ── Footer ────────────────────────────────────── */
+    .report-footer {
+      margin-top: 20px; padding: 18px;
+      text-align: center; color: var(--gray-400); font-size: 10px;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    /* ── Spinner overlay (for download) ────────────── */
+    #download-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #download-overlay.show { display: flex; }
+    #download-overlay p { color: white; font-size: 15px; font-weight: 600; }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 4px solid rgba(255,255,255,.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── PRINT STYLES ──────────────────────────────── */
+    @media print {
+      .screen-only, #download-overlay { display: none !important; }
+
+      body    { background: white !important; font-size: 11px; }
+      .page   { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+
+      .report-header {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        margin-bottom: 10px !important;
+        padding: 16px 18px !important;
+      }
+
+      .kpi-cell {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+
+      .section {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 10px !important;
+      }
+
+      .day-separator {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        background: #1e1b4b !important;
+        color: white !important;
+      }
+
+      .badge-efectivo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-transf   { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-vencido  { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge-proximo  { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .periodo-badge  { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+      .totals-row { background: #f9fafb; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Spinner overlay -->
+<div id="download-overlay">
+  <div class="spinner"></div>
+  <p>Generando PDF para descargar…</p>
+</div>
+
+<!-- ── Top bar (pantalla, oculta al imprimir) ── -->
+<div class="screen-only">
+  <div>
+    <h1>📄 Reporte de Caja — The Brother's Gym</h1>
+    <p>Elige el período y descarga o imprime el PDF</p>
+  </div>
+  <div class="btn-group">
+    <a href="?periodo=dia"    class="btn btn-period {% if periodo == 'dia' and not desde %}active{% endif %}">📄 Día Hoy</a>
+    
+    <!-- Botón Calendario -->
+    <button id="rangoFechaBtn" class="btn btn-period {% if desde %}active{% endif %}">
+      📅 {% if rango_texto %}{{ rango_texto }}{% else %}Seleccionar Fecha/Rango{% endif %}
+    </button>
+
+    <button onclick="descargarPDF()" class="btn btn-download">⬇️ Descargar PDF</button>
+    <button onclick="window.print()"  class="btn btn-print">🖨️ Imprimir</button>
+  </div>
+</div>
+
+<div class="page" id="report-content">
+
+  <!-- ── Header ── -->
+  <div class="report-header">
+    <div class="gym-logo">
+      <img src="{% static 'logo.jpg' %}" alt="Logo" class="gym-logo-img" />
+      <div>
+        <div class="gym-name">The Brother's Gym</div>
+        <div class="gym-sub">Sistema de Gestión de Caja</div>
+      </div>
+    </div>
+    <div class="report-meta">
+      <div class="report-title">{{ titulo }}</div>
+      <div class="report-date" id="report-generation-time">Generado el {{ hoy|date:"d \d\e F, Y" }}</div>
+      <div>
+        <span class="periodo-badge">
+          {% if periodo == 'dia' %}Reporte Diario{% elif periodo == 'semana' %}Reporte Semanal{% elif periodo == 'mes' %}Reporte Mensual{% else %}Reporte Personalizado{% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── KPIs (HTML table para compatibilidad total en print) ── -->
+  <table class="kpi-table" role="presentation">
+    <tr>
+      <td class="kpi-cell">
+        <div class="kpi-icon">💵</div>
+        <div class="kpi-label">Total Efectivo</div>
+        <div class="kpi-value green">${{ totales_periodo.efectivo|intcomma }}</div>
+      </td>
+      <td class="kpi-cell">
+        <div class="kpi-icon">🏦</div>
+        <div class="kpi-label">Total Transferencias</div>
+        <div class="kpi-value blue">${{ totales_periodo.consignacion|intcomma }}</div>
+      </td>
+      <td class="kpi-cell">
+        <div class="kpi-icon">📉</div>
+        <div class="kpi-label">Total Gastos</div>
+        <div class="kpi-value red">${{ totales_periodo.gastos|intcomma }}</div>
+      </td>
+      <td class="kpi-cell">
+        <div class="kpi-icon">✅</div>
+        <div class="kpi-label">Neto del Período</div>
+        <div class="kpi-value purple">${{ totales_periodo.acumulado|intcomma }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- ── Ventas / Movimientos ── -->
+  {% if cajas_data %}
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">📋 Ventas del Período</div>
+      <span class="section-badge">{{ cajas_data|length }} caja{{ cajas_data|length|pluralize:"s" }}</span>
+    </div>
+
+    {% for item in cajas_data %}
+      <div class="day-separator">
+        📅 {{ item.caja.fecha_apertura|date:"l, d \d\e F Y" }} — {{ item.caja.get_estado_display }}
+      </div>
+
+      {% if item.ventas %}
+      <table class="data-table">
+        <thead><tr>
+          <th>#</th><th>Descripción</th><th>Usuario</th><th>Método</th><th class="text-right">Valor</th>
+        </tr></thead>
+        <tbody>
+          {% for mov in item.ventas %}
+          <tr>
+            <td class="text-gray">{{ forloop.counter }}</td>
+            <td class="font-bold">{{ mov.descripcion }}</td>
+            <td>{% if mov.usuario %}{{ mov.usuario.nombre }}{% else %}<span class="text-gray">—</span>{% endif %}</td>
+            <td>
+              {% if mov.metodo_pago == 'EFECTIVO' %}<span class="badge badge-efectivo">💵 Efectivo</span>
+              {% elif mov.metodo_pago == 'CONSIGNACION' %}<span class="badge badge-transf">🏦 Transf.</span>
+              {% else %}<span class="badge badge-transf">{{ mov.metodo_pago }}</span>{% endif %}
+            </td>
+            <td class="text-right text-green">${{ mov.valor|intcomma }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="empty-state">Sin ventas registradas este día.</div>
+      {% endif %}
+
+      <div class="totals-row">
+        <table>
+          <tr><td class="text-gray">Efectivo</td><td class="text-right text-green font-bold">${{ item.totales.efectivo|intcomma }}</td></tr>
+          <tr><td class="text-gray">Transferencias</td><td class="text-right font-bold" style="color:var(--brand)">${{ item.totales.consignacion|intcomma }}</td></tr>
+          <tr><td class="text-gray">Gastos</td><td class="text-right text-red">${{ item.totales.gastos|intcomma }}</td></tr>
+          <tr style="border-top:1px solid #e5e7eb">
+            <td class="font-bold">Neto del día</td>
+            <td class="text-right font-bold" style="color:var(--brand);font-size:13px">${{ item.totales.acumulado|intcomma }}</td>
+          </tr>
+        </table>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── Gastos ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">📉 Gastos del Período</div>
+    </div>
+    {% with any_gasto=False %}
+    {% for item in cajas_data %}{% for gasto in item.gastos %}
+      {% if forloop.parentloop.first and forloop.first %}
+      <table class="data-table"><thead><tr><th>Fecha</th><th>Descripción</th><th class="text-right">Valor</th></tr></thead><tbody>
+      {% endif %}
+        <tr>
+          <td class="text-gray">{{ item.caja.fecha_apertura|date:"d/m/Y" }}</td>
+          <td>{{ gasto.descripcion }}</td>
+          <td class="text-right text-red">${{ gasto.valor|intcomma }}</td>
+        </tr>
+    {% endfor %}{% endfor %}
+    </tbody></table>
+    {% endwith %}
+  </div>
+
+  {% else %}
+  <div class="section">
+    <div class="section-header"><div class="section-title">📋 Movimientos</div></div>
+    <div class="empty-state"><div class="icon">📦</div><p>No hay cajas registradas para este período.</p></div>
+  </div>
+  {% endif %}
+
+  <!-- ── Usuarios Nuevos ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">🌟 Usuarios Nuevos del Período</div>
+      <span class="section-badge" style="background:#dbeafe;color:#2563eb;">{{ total_nuevos }} usuario{{ total_nuevos|pluralize:"s" }}</span>
+    </div>
+    {% if nuevos_agrupados %}
+      {% for grupo in nuevos_agrupados %}
+        <div class="day-separator">
+          📅 {{ grupo.fecha|date:"l, d \d\e F Y"|title }}
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Usuario</th><th>Cédula</th><th class="text-right">Celular</th></tr></thead>
+          <tbody>
+            {% for u in grupo.usuarios %}
+            <tr>
+              <td class="font-bold">{{ u.nombre }}</td>
+              <td class="text-gray">{{ u.cedula }}</td>
+              <td class="text-right"><span class="text-gray">{{ u.celular }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state"><div class="icon">👥</div><p>No se registraron usuarios nuevos en este período.</p></div>
+    {% endif %}
+  </div>
+
+  <!-- ── Membresías Vencidas ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">🔴 Membresías Vencidas en el Período</div>
+      <span class="section-badge" style="background:#fee2e2;color:#dc2626;">{{ vencidas|length }} usuario{{ vencidas|length|pluralize:"s" }}</span>
+    </div>
+    {% if vencidas %}
+    <table class="data-table">
+      <thead><tr><th>Usuario</th><th>Cédula</th><th>Celular</th><th>Plan</th><th class="text-right">Vencimiento</th></tr></thead>
+      <tbody>
+        {% for m in vencidas %}
+        <tr>
+          <td class="font-bold">{{ m.usuario.nombre }}</td>
+          <td class="text-gray">{{ m.usuario.cedula }}</td>
+          <td class="text-gray">{{ m.usuario.celular }}</td>
+          <td>{{ m.get_tipo_plan_display }}</td>
+          <td class="text-right"><span class="badge badge-vencido">🔴 {{ m.fecha_vencimiento|date:"d/m/Y" }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><div class="icon">🎉</div><p>No hay membresías vencidas en este período.</p></div>
+    {% endif %}
+  </div>
+
+  <!-- ── Próximos a Vencer ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">⏰ Próximos a Vencer (Siguientes 7 días)</div>
+      <span class="section-badge" style="background:#fef3c7;color:#d97706;">{{ proximas|length }} usuario{{ proximas|length|pluralize:"s" }}</span>
+    </div>
+    {% if proximas %}
+    <table class="data-table">
+      <thead><tr><th>Usuario</th><th>Cédula</th><th>Celular</th><th>Plan</th><th class="text-right">Vence</th></tr></thead>
+      <tbody>
+        {% for m in proximas %}
+        <tr>
+          <td class="font-bold">{{ m.usuario.nombre }}</td>
+          <td class="text-gray">{{ m.usuario.cedula }}</td>
+          <td class="text-gray">{{ m.usuario.celular }}</td>
+          <td>{{ m.get_tipo_plan_display }}</td>
+          <td class="text-right"><span class="badge badge-proximo">⏰ {{ m.fecha_vencimiento|date:"d/m/Y" }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><div class="icon">✅</div><p>No hay membresías próximas a vencer en los siguientes 7 días.</p></div>
+    {% endif %}
+  </div>
+
+  <!-- ── Footer ── -->
+  <div class="report-footer">
+    <p>The Brother's Gym — Sistema de Gestión Interna</p>
+    <p style="margin-top:3px">Reporte generado el <span id="report-footer-time">{{ hoy|date:"d \d\e F Y" }}</span> &bull; Período: {{ inicio|date:"d/m/Y" }} – {{ fin|date:"d/m/Y" }}</p>
+  </div>
+
+</div><!-- /page -->
+
+<!-- ── jsPDF + html2canvas para descarga ── -->
+<script src="{% static 'html2canvas.min.js' %}"></script>
+<script src="{% static 'jspdf.umd.min.js' %}"></script>
+<script>
+async function descargarPDF() {
+  const overlay = document.getElementById('download-overlay');
+  overlay.classList.add('show');
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const element   = document.getElementById('report-content');
+
+    const canvas = await html2canvas(element, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#f9fafb',
+      windowWidth: 900
+    });
+
+    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+    const pdf     = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const pageW  = pdf.internal.pageSize.getWidth();
+    const pageH  = pdf.internal.pageSize.getHeight();
+    const margin = 8;
+    const usableW = pageW - margin * 2;
+
+    const imgH = (canvas.height * usableW) / canvas.width;
+
+    let y = margin;
+    let remaining = imgH;
+
+    while (remaining > 0) {
+      const sliceH = Math.min(remaining, pageH - margin * 2);
+      const srcY   = (imgH - remaining) * (canvas.height / imgH);
+      const srcH   = sliceH * (canvas.height / imgH);
+
+      const sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width  = canvas.width;
+      sliceCanvas.height = srcH;
+      const ctx = sliceCanvas.getContext('2d');
+      ctx.drawImage(canvas, 0, srcY, canvas.width, srcH, 0, 0, canvas.width, srcH);
+
+      const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.92);
+      pdf.addImage(sliceData, 'JPEG', margin, y, usableW, sliceH);
+
+      remaining -= sliceH;
+      if (remaining > 0) { pdf.addPage(); y = margin; }
+    }
+
+    const periodo = '{{ periodo }}';
+    const fecha   = '{{ hoy|date:"Y-m-d" }}';
+    pdf.save(`reporte_${periodo}_${fecha}.pdf`);
+  } catch(e) {
+    alert('Error al generar el PDF: ' + e.message);
+  } finally {
+    overlay.classList.remove('show');
+  }
+}
+</script>
+
+<!-- Flatpickr JS y localización en español -->
+<script src="{% static 'flatpickr.min.js' %}"></script>
+<script src="{% static 'flatpickr.es.js' %}"></script>
+<script>
+  flatpickr("#rangoFechaBtn", {
+    locale: "es",
+    mode: "range",
+    dateFormat: "Y-m-d",
+    defaultDate: ["{{ desde|default:'' }}", "{{ hasta|default:'' }}"],
+    onClose: function(selectedDates, dateStr, instance) {
+      if (selectedDates.length === 1) {
+        const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const desde = fmt(selectedDates[0]);
+        window.location.href = `?desde=${desde}&hasta=${desde}`;
+      } else if (selectedDates.length === 2) {
+        const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const desde = fmt(selectedDates[0]);
+        const hasta = fmt(selectedDates[1]);
+        window.location.href = `?desde=${desde}&hasta=${hasta}`;
+      }
+    }
+  });
+</script>
+
+<script>
+  (function() {
+    const meses = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    const now = new Date();
+    const dia = now.getDate();
+    const mes = meses[now.getMonth()];
+    const anio = now.getFullYear();
+    const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+    const timeStr = now.toLocaleTimeString('es-ES', timeOptions);
+
+    const displayStrHeader = `Generado el ${dia} de ${mes}, ${anio} a las ${timeStr}`;
+    const displayStrFooter = `${dia} de ${mes} ${anio} a las ${timeStr}`;
+
+    const headerEl = document.getElementById('report-generation-time');
+    const footerEl = document.getElementById('report-footer-time');
+    if (headerEl) headerEl.textContent = displayStrHeader;
+    if (footerEl) footerEl.textContent = displayStrFooter;
+  })();
+</script>
+
+</body>
+</html>

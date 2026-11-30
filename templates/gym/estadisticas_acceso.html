@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Acceso Restringido — Estadísticas{% endblock %}
+{% block page_title %}🔒 Acceso Restringido{% endblock %}
+{% block page_subtitle %}Se requiere autorización para ver el panel financiero y de rendimiento.{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-[60vh] px-4">
+    <div class="w-full max-w-md bg-white rounded-2xl p-8 border border-gray-200/80 shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+        <div class="text-center mb-6">
+            <div class="text-6xl mb-4 animate-bounce">🔑</div>
+            <h3 class="text-xl font-bold text-gray-900">Verificar Identidad</h3>
+            <p class="text-sm text-gray-500 mt-2">
+                Introduce la contraseña de estadísticas para visualizar la información confidencial de rendimiento e ingresos.
+            </p>
+        </div>
+        
+        <form method="post" action="{% url 'estadisticas_dashboard' %}">
+            {% csrf_token %}
+            {% if error %}
+            <div class="flex items-center gap-3 px-4 py-3 rounded-xl mb-4 text-sm font-medium bg-red-50 text-red-700 border border-red-200 animate-pulse">
+                <span>⚠️</span>
+                {{ error }}
+            </div>
+            {% endif %}
+            
+            <div class="mb-6">
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Contraseña de Estadísticas:</label>
+                <input type="password" id="password" name="password" 
+                       class="form-input text-center text-lg tracking-widest font-mono focus:border-brand-500 focus:ring-2 focus:ring-brand-500" 
+                       placeholder="••••" required autofocus>
+            </div>
+            
+            <button type="submit" class="btn-primary w-full justify-center text-base py-3 font-bold">
+                Desbloquear Panel 🔓
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Detalle de Caja #{{ caja.id }} — The Brother's Gym{% endblock %}
+{% block page_title %}Detalle de Caja #{{ caja.id }}{% endblock %}
+{% block page_subtitle %}Resumen completo de movimientos y saldos{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'gestion_caja' %}" class="btn-secondary">
+    ← Volver al Dashboard
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Resumen de Estado -->
+<div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 mb-8 relative overflow-hidden">
+  <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-emerald-50 to-transparent rounded-bl-full -z-10 opacity-60"></div>
+  
+  <div class="flex flex-col md:flex-row justify-between gap-8">
+    <div class="flex-1">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="text-3xl font-black text-gray-900 tracking-tight">Información General</span>
+        <span class="px-4 py-1.5 bg-red-100 text-red-700 text-xs font-bold uppercase tracking-widest rounded-full border border-red-200">Caja Cerrada</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 text-xl border border-gray-100">📅</div>
+          <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Fecha Apertura</p>
+            <p class="text-sm font-bold text-gray-800">{{ caja.fecha_apertura|date:"d M Y, h:i A" }}</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 text-xl border border-gray-100">🔒</div>
+          <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Fecha Cierre</p>
+            <p class="text-sm font-bold text-gray-800">{{ caja.fecha_cierre|date:"d M Y, h:i A" }}</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 text-xl border border-gray-100">💵</div>
+          <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Base Inicial</p>
+            <p class="text-sm font-bold text-gray-800">${{ caja.monto_base|intcomma }}</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 text-xl border border-gray-100">👤</div>
+          <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Responsable</p>
+            <p class="text-sm font-bold text-gray-800">Administrador</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="flex flex-col justify-end text-right md:w-64">
+      <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Saldo Final Neto</p>
+      <p class="text-5xl font-black text-gray-900 tracking-tighter">${{ totales.acumulado|intcomma }}</p>
+      <p class="text-xs text-gray-500 mt-2 font-medium">(Base + Ingresos - Gastos)</p>
+    </div>
+  </div>
+</div>
+
+<!-- Indicadores de Saldo -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+    <div class="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center mb-4 text-xl">💰</div>
+    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Efectivo en Caja</p>
+    <p class="text-2xl font-black text-emerald-700">${{ totales.efectivo_neto|intcomma }}</p>
+    <p class="text-[10px] text-gray-400 mt-1">Incluye base y resta gastos</p>
+  </div>
+  
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+    <div class="w-10 h-10 bg-brand-100 text-brand-600 rounded-xl flex items-center justify-center mb-4 text-xl">📱</div>
+    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Transferencias / Nequi</p>
+    <p class="text-2xl font-black text-brand-700">${{ totales.consignacion|intcomma }}</p>
+    <p class="text-[10px] text-gray-400 mt-1">Dinero no físico</p>
+  </div>
+  
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+    <div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mb-4 text-xl">📈</div>
+    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Ingresos Totales</p>
+    <p class="text-2xl font-black text-blue-700">${{ totales.ingresos_totales|intcomma }}</p>
+    <p class="text-[10px] text-gray-400 mt-1">Solo ventas del turno</p>
+  </div>
+  
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+    <div class="w-10 h-10 bg-red-100 text-red-600 rounded-xl flex items-center justify-center mb-4 text-xl">📉</div>
+    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Gastos / Egresos</p>
+    <p class="text-2xl font-black text-red-700">${{ totales.gastos|intcomma }}</p>
+    <p class="text-[10px] text-gray-400 mt-1">Salidas de efectivo</p>
+  </div>
+</div>
+
+<!-- Tabla de Movimientos -->
+<div class="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+  <div class="px-8 py-6 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+    <h3 class="text-xl font-bold text-gray-900 tracking-tight">Listado de Movimientos</h3>
+    <span class="px-3 py-1 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-500">{{ movimientos|length }} registros</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="text-gray-400 text-[10px] font-bold uppercase tracking-widest border-b border-gray-50">
+          <th class="px-8 py-5">ID</th>
+          <th class="px-8 py-5">Hora</th>
+          <th class="px-8 py-5">Descripción</th>
+          <th class="px-8 py-5">Método</th>
+          <th class="px-8 py-5 text-right">Monto</th>
+        </tr>
+      </thead>
+        {% for mov in movimientos %}
+        <tr {% if mov.es_ajustado %}onclick="document.getElementById('modal_obs_{{ mov.id }}').classList.remove('hidden')" class="hover:bg-brand-50 cursor-pointer bg-amber-50/40 border-l-4 border-amber-400 transition-colors group"{% else %}class="hover:bg-gray-50 transition-colors group border-l-4 border-transparent"{% endif %}>
+          <td class="px-8 py-5 text-gray-400 font-mono text-xs">#{{ mov.id }}</td>
+          <td class="px-8 py-5 font-semibold text-gray-600">{{ mov.hora|date:"h:i A" }}</td>
+          <td class="px-8 py-5 font-bold text-gray-900">
+            <span class="group-hover:text-brand-600 transition-colors">{{ mov.descripcion }}</span>
+            {% if mov.usuario %}
+            <p class="text-[10px] text-gray-400 font-normal mt-0.5">Asociado a: {{ mov.usuario.nombre }}</p>
+            {% endif %}
+            {% if mov.es_ajustado %}
+            <p class="mt-1.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200 uppercase">⚠️ Tarifa Ajustada (Ver Detalle)</span></p>
+            {% endif %}
+          </td>
+          <td class="px-8 py-5">
+            {% if mov.tipo == 'BASE' %}
+              <span class="px-2.5 py-1 bg-gray-100 text-gray-600 text-[10px] font-bold uppercase rounded-md border border-gray-200">Fondo Base</span>
+            {% elif mov.metodo_pago == 'EFECTIVO' %}
+              <span class="px-2.5 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase rounded-md border border-emerald-100">Efectivo</span>
+            {% elif mov.metodo_pago == 'CONSIGNACION' %}
+              <span class="px-2.5 py-1 bg-blue-50 text-blue-600 text-[10px] font-bold uppercase rounded-md border border-blue-100">Transferencia</span>
+            {% else %}
+              <span class="px-2.5 py-1 bg-gray-50 text-gray-400 text-[10px] font-bold uppercase rounded-md border border-gray-100">{{ mov.metodo_pago }}</span>
+            {% endif %}
+          </td>
+          <td class="px-8 py-5 text-right font-black {% if mov.tipo == 'GASTO' %}text-red-600{% elif mov.es_ajustado %}text-amber-600{% else %}text-emerald-600{% endif %}">
+            {% if mov.tipo == 'GASTO' %}-{% endif %}${{ mov.valor|intcomma }}
+          </td>
+        </tr>
+        {% if mov.es_ajustado %}
+        <div id="modal_obs_{{ mov.id }}" class="hidden fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm">
+          <div class="bg-dark-900 rounded-3xl shadow-2xl p-8 max-w-sm w-full mx-4 border border-brand-400/30 relative">
+            <!-- Botón cerrar -->
+            <button onclick="document.getElementById('modal_obs_{{ mov.id }}').classList.add('hidden')" class="absolute top-4 right-4 text-brand-400 hover:text-white transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="text-center mb-6">
+              <div class="inline-flex items-center justify-center w-16 h-16 bg-amber-400/10 text-amber-400 rounded-full mb-4 text-3xl">⚠️</div>
+              <h3 class="text-xl font-bold text-white mb-1">Detalle del Pago</h3>
+              <p class="text-xs text-brand-300">Movimiento #{{ mov.id }} — {{ mov.hora|date:"h:i A" }}</p>
+            </div>
+            <div class="bg-dark-800 p-5 rounded-2xl border border-white/5 mb-6 text-left">
+              <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Justificación del Ajuste</p>
+              <p class="text-white text-sm leading-relaxed">{{ mov.observacion|default:"No se registró una justificación detallada para este ajuste." }}</p>
+            </div>
+            <button onclick="document.getElementById('modal_obs_{{ mov.id }}').classList.add('hidden')" class="w-full py-3 bg-brand-400 text-dark-900 font-bold text-sm rounded-xl hover:bg-brand-300 transition-all shadow-[0_0_15px_-3px_rgba(245,223,135,0.4)]">Entendido</button>
+          </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

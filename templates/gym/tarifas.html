@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Tarifas — The Brother's Gym{% endblock %}
+{% block page_title %}Tarifas y Planes{% endblock %}
+{% block page_subtitle %}Listado oficial de precios de membresía{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  
+  <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+    
+    <!-- Header -->
+    <div class="px-8 py-6 border-b border-gray-100 bg-gradient-to-r from-brand-50 to-white">
+      <h2 class="text-xl font-bold text-brand-900 flex items-center gap-3">
+        <span class="text-2xl">💰</span> 
+        Precios Oficiales de Membresías
+      </h2>
+      <p class="text-sm text-gray-500 mt-1">
+        Consulta esta tabla para asegurarte de dar siempre el precio correcto. Los administradores pueden aplicar descuentos al momento del pago si es necesario.
+      </p>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full data-table">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-8 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Plan</th>
+            <th class="px-8 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Duración</th>
+            <th class="px-8 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Precio Sugerido</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for tarifa in tarifas %}
+          <tr class="hover:bg-brand-50/50 transition-colors">
+            <td class="px-8 py-5">
+              <div class="font-bold text-gray-900">{{ tarifa.nombre }}</div>
+              <div class="text-xs text-gray-400 font-mono mt-0.5">Código: {{ tarifa.codigo }}</div>
+            </td>
+            <td class="px-8 py-5">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700">
+                ⏱️ {{ tarifa.duracion }}
+              </span>
+            </td>
+            <td class="px-8 py-5 text-right">
+              <div class="text-xl font-bold text-emerald-600">
+                ${{ tarifa.precio|floatformat:0 }}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+  </div>
+
+</div>
+{% endblock %}

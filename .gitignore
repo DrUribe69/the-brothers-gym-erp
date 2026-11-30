@@ -1,0 +1,43 @@
+# Entornos virtuales y dependencias
+venv/
+.venv/
+env/
+node_modules/
+wheels/
+
+# Compilados y caché
+__pycache__/
+*.py[cod]
+*$py.class
+django_cache/
+dist/
+.vercel/
+
+# Bases de datos y respaldos con datos de clientes
+*.sqlite3
+*.sqlite3-journal
+backups/
+*.xlsx
+
+# Credenciales y variables de entorno privadas
+.env
+.env.*
+!.env.example
+credentials.json
+prontSeguridad.txt
+
+# Binarios, instaladores y empaquetados portables
+*.exe
+*.rar
+*.zip
+*.mp4
+*.docx
+Gym_Portable/
+temp_docx_extracted/
+temp_output.html
+error.html
+error_reporte.html
+
+# Sistema Operativo y Editores
+.DS_Store
+Thumbs.db

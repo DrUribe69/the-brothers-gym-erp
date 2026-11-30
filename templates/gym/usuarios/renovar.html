@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block title %}Renovar Membresía — The Brother's Gym{% endblock %}
+{% block page_title %}Renovar Membresía{% endblock %}
+{% block page_subtitle %}Asignar nuevo plan a {{ usuario.nombre }}{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'detalle_usuario' usuario.pk %}" class="btn-secondary">← Volver al perfil</a>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+
+    <!-- Header con info del usuario -->
+    <div class="flex items-center gap-4 pb-6 border-b border-gray-100 mb-6">
+      <div class="w-12 h-12 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-xl">
+        {{ usuario.nombre|first|upper }}
+      </div>
+      <div>
+        <h2 class="font-bold text-gray-900">{{ usuario.nombre }}</h2>
+        <p class="text-sm text-gray-500">Cédula: {{ usuario.cedula }}</p>
+      </div>
+    </div>
+
+    <form method="post" novalidate id="renovacionForm">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-6 text-sm text-red-700">
+        {{ form.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <!-- Selección de Plan -->
+      <div class="mb-6">
+        <div class="flex justify-between items-center mb-1">
+          <label class="form-label font-bold text-gray-800 mb-0">{{ form.tipo_plan.label }}</label>
+          <span id="tarifa_oficial_badge" class="hidden px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-md border border-emerald-200 transition-all"></span>
+        </div>
+        {{ form.tipo_plan }}
+        {% if form.tipo_plan.errors %}<p class="text-red-500 text-xs mt-1">{{ form.tipo_plan.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6 p-5 bg-gray-50 rounded-2xl border border-gray-100">
+        
+        <!-- Método de pago -->
+        <div>
+          <label class="form-label font-bold text-gray-800">{{ form.metodo_pago.label }}</label>
+          {{ form.metodo_pago }}
+          {% if form.metodo_pago.errors %}<p class="text-red-500 text-xs mt-1">{{ form.metodo_pago.errors.0 }}</p>{% endif %}
+        </div>
+
+        <!-- Valor pagado (Total) -->
+        <div>
+          <label class="form-label font-bold text-gray-800 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-2">
+            <span>{{ form.valor_pagado.label }}</span>
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-md border border-brand-200 hover:bg-brand-100 transition-colors">
+              <input type="checkbox" id="chk_ajuste_precio" class="rounded text-brand-600 focus:ring-brand-500 w-3.5 h-3.5">
+              <span>Aplicar Ajuste de Precio</span>
+            </label>
+          </label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-gray-500 font-medium">$</span>
+            {{ form.valor_pagado }}
+          </div>
+          {% if form.valor_pagado.errors %}<p class="text-red-500 text-xs mt-1">{{ form.valor_pagado.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <!-- Campos dinámicos de pago mixto -->
+      <div id="mixto_fields" class="hidden grid-cols-1 sm:grid-cols-2 gap-4 mb-6 p-4 border border-brand-200 bg-brand-50 rounded-xl">
+        <div>
+          <label class="form-label text-brand-900">{{ form.valor_efectivo.label }}</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-gray-500">$</span>
+            {{ form.valor_efectivo }}
+          </div>
+          {% if form.valor_efectivo.errors %}<p class="text-red-500 text-xs mt-1">{{ form.valor_efectivo.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="form-label text-brand-900">{{ form.valor_consignacion.label }}</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-gray-500">$</span>
+            {{ form.valor_consignacion }}
+          </div>
+          {% if form.valor_consignacion.errors %}<p class="text-red-500 text-xs mt-1">{{ form.valor_consignacion.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <!-- Referencia (solo si hay consignación) -->
+      <div id="referencia_field" class="hidden mb-6">
+        <label class="form-label">{{ form.referencia_consignacion.label }}</label>
+        {{ form.referencia_consignacion }}
+        {% if form.referencia_consignacion.errors %}<p class="text-red-500 text-xs mt-1">{{ form.referencia_consignacion.errors.0 }}</p>{% endif %}
+      </div>
+
+      <!-- Observaciones -->
+      <div class="mb-8">
+        <label class="form-label">{{ form.observacion.label }}</label>
+        {{ form.observacion }}
+        {% if form.observacion.errors %}<p class="text-red-500 text-xs mt-1">{{ form.observacion.errors.0 }}</p>{% endif %}
+      </div>
+
+      <!-- Submit -->
+      <div class="flex gap-3 pt-4 border-t border-gray-100">
+        <a href="{% url 'detalle_usuario' usuario.pk %}" class="btn-secondary">Cancelar</a>
+        <button type="submit" class="btn-primary flex-1 justify-center text-base py-3">💳 Confirmar Renovación</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- JSON con precios para JavaScript -->
+{{ precios_dict|json_script:"precios-data" }}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const preciosDict = JSON.parse(document.getElementById('precios-data').textContent);
+    
+    const planSelect   = document.getElementById('id_tipo_plan');
+    const valorInput   = document.getElementById('id_valor_pagado');
+    const metodoSelect = document.getElementById('id_metodo_pago');
+    
+    const mixtoFields  = document.getElementById('mixto_fields');
+    const refField     = document.getElementById('referencia_field');
+    
+    // 1. Auto-completar precio al cambiar plan
+    const badgeEl = document.getElementById('tarifa_oficial_badge');
+    
+    function refreshBadge() {
+      const plan = planSelect ? planSelect.value : null;
+      if (plan && preciosDict[plan]) {
+        if (badgeEl) {
+          badgeEl.textContent = 'Tarifa Oficial: $' + Number(preciosDict[plan]).toLocaleString('es-CO');
+          badgeEl.classList.remove('hidden');
+        }
+      } else {
+        if (badgeEl) {
+          badgeEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function updatePrice() {
+      const plan = planSelect.value;
+      if (plan && preciosDict[plan]) {
+        valorInput.value = preciosDict[plan];
+        const chk = document.getElementById('chk_ajuste_precio');
+        if (chk && chk.checked) {
+          chk.checked = false;
+          chk.dispatchEvent(new Event('change'));
+        }
+      }
+      refreshBadge();
+    }
+    
+    if(planSelect) {
+        planSelect.addEventListener('change', updatePrice);
+        if (!valorInput.value && planSelect.value) {
+          valorInput.value = preciosDict[planSelect.value];
+        }
+        refreshBadge();
+    }
+
+    const chkPrecio = document.getElementById('chk_ajuste_precio');
+    const observacionText = document.getElementById('id_observacion');
+    
+    if (chkPrecio) {
+      chkPrecio.addEventListener('change', function() {
+        if (this.checked) {
+          valorInput.removeAttribute('readonly');
+          valorInput.classList.remove('bg-gray-50', 'cursor-not-allowed');
+          if (observacionText) {
+             observacionText.setAttribute('required', 'required');
+             observacionText.classList.add('border-red-300', 'ring-1', 'ring-red-300', 'bg-red-50/10');
+             observacionText.placeholder = '⚠ JUSTIFICACIÓN REQUERIDA: Explica por qué se modificó la tarifa oficial...';
+          }
+        } else {
+          valorInput.setAttribute('readonly', 'readonly');
+          valorInput.classList.add('bg-gray-50', 'cursor-not-allowed');
+          if (planSelect.value && preciosDict[planSelect.value]) {
+            valorInput.value = preciosDict[planSelect.value];
+          }
+          if (observacionText) {
+             observacionText.removeAttribute('required');
+             observacionText.classList.remove('border-red-300', 'ring-1', 'ring-red-300', 'bg-red-50/10');
+             observacionText.placeholder = 'Notas adicionales...';
+          }
+        }
+      });
+      // Initial state
+      if (valorInput.value && planSelect.value && preciosDict[planSelect.value] && String(valorInput.value) !== String(preciosDict[planSelect.value])) {
+         chkPrecio.checked = true;
+         chkPrecio.dispatchEvent(new Event('change'));
+      }
+    }
+
+    // 2. Mostrar/ocultar campos según método de pago
+    function toggleMetodoFields() {
+      const metodo = metodoSelect.value;
+      
+      if (metodo === 'MIXTO') {
+        mixtoFields.classList.remove('hidden');
+        mixtoFields.classList.add('grid');
+        refField.classList.remove('hidden');
+      } else if (metodo === 'CONSIGNACION') {
+        mixtoFields.classList.add('hidden');
+        mixtoFields.classList.remove('grid');
+        refField.classList.remove('hidden');
+      } else {
+        // EFECTIVO
+        mixtoFields.classList.add('hidden');
+        mixtoFields.classList.remove('grid');
+        refField.classList.add('hidden');
+      }
+    }
+    
+    metodoSelect.addEventListener('change', toggleMetodoFields);
+    toggleMetodoFields(); // ejecutar al inicio
+  });
+</script>
+{% endblock %}

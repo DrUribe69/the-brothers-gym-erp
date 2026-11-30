@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+
+{% block title %}Usuarios — The Brother's Gym{% endblock %}
+{% block page_title %}Usuarios{% endblock %}
+{% block page_subtitle %}{{ total }} usuario{{ total|pluralize }} encontrado{{ total|pluralize }}{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'crear_usuario' %}" class="btn-primary">➕ Nuevo usuario</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Filtros ──────────────────────────────────────── -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-6">
+  <form method="get" class="flex flex-wrap gap-3 items-end" id="filter-form">
+
+    <div class="flex-1 min-w-48">
+      <label class="form-label">Buscar</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Nombre o cédula..."
+        class="form-input" />
+    </div>
+
+    <div class="w-44">
+      <label class="form-label">Estado</label>
+      <select name="estado" class="form-select">
+        <option value="">Todos</option>
+        <option value="ACTIVO"         {% if estado == 'ACTIVO' %}selected{% endif %}>✅ Activo</option>
+        <option value="VENCIDO"        {% if estado == 'VENCIDO' %}selected{% endif %}>🔴 Vencido</option>
+        <option value="POR_VENCER"     {% if estado == 'POR_VENCER' %}selected{% endif %}>⏰ Por vencer</option>
+        <option value="VALERA_ACTIVA"  {% if estado == 'VALERA_ACTIVA' %}selected{% endif %}>🎟️ Valera activa</option>
+        <option value="VALERA_AGOTADA" {% if estado == 'VALERA_AGOTADA' %}selected{% endif %}>🎟️ Valera agotada</option>
+        <option value="SIN_MEMBRESIA"  {% if estado == 'SIN_MEMBRESIA' %}selected{% endif %}>⚫ Sin membresía</option>
+        <option value="INACTIVO"       {% if estado == 'INACTIVO' %}selected{% endif %}>👻 Inactivo (oculto)</option>
+      </select>
+    </div>
+
+    <div class="w-36">
+      <label class="form-label">Género</label>
+      <select name="genero" class="form-select">
+        <option value="">Todos</option>
+        <option value="M" {% if genero == 'M' %}selected{% endif %}>Masculino</option>
+        <option value="F" {% if genero == 'F' %}selected{% endif %}>Femenino</option>
+        <option value="O" {% if genero == 'O' %}selected{% endif %}>Otro</option>
+      </select>
+    </div>
+
+    <div class="w-40">
+      <label class="form-label">Ordenar por</label>
+      <select name="orden" class="form-select">
+        <option value="reciente" {% if orden == 'reciente' or not orden %}selected{% endif %}>📅 Fecha de Vencimiento</option>
+        <option value="alfabeto" {% if orden == 'alfabeto' %}selected{% endif %}>🔤 Alfabético (A-Z)</option>
+      </select>
+    </div>
+
+    <div class="flex gap-2">
+      <button type="submit" class="btn-primary">🔍 Filtrar</button>
+      <a href="{% url 'lista_usuarios' %}" class="btn-secondary">✕ Limpiar</a>
+    </div>
+
+  </form>
+</div>
+
+<!-- ── Tabla ──────────────────────────────────────── -->
+<div id="usuarios-tabla-container" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+  {% if usuarios %}
+  <div class="overflow-x-auto">
+    <table class="w-full data-table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Cédula</th>
+          <th>Celular</th>
+          <th>Género</th>
+          <th>Estado membresía</th>
+          <th>Vencimiento</th>
+          <th class="text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in usuarios %}
+        {% with m=u.membresia_activa %}
+        <tr class="{% if not u.is_active %}bg-gray-100/70 opacity-60 grayscale hover:opacity-100 transition-all{% endif %}">
+          <td>
+            <a href="{% url 'detalle_usuario' u.pk %}" class="font-semibold text-brand-700 hover:underline">
+              {{ u.nombre }}
+            </a>
+          </td>
+          <td class="text-gray-500 font-mono text-xs">{{ u.cedula }}</td>
+          <td>{{ u.celular }}</td>
+          <td>{{ u.get_genero_display }}</td>
+          <td>
+            <span class="{{ u.badge_class }}">
+              {% if u.estado_membresia == 'ACTIVO' %}✅
+              {% elif u.estado_membresia == 'VENCIDO' %}🔴
+              {% elif u.estado_membresia == 'POR_VENCER' %}⏰
+              {% elif u.estado_membresia == 'VALERA_ACTIVA' %}🎟️
+              {% elif u.estado_membresia == 'VALERA_AGOTADA' %}🎟️
+              {% elif u.estado_membresia == 'INACTIVO' %}👻
+              {% else %}⚫{% endif %}
+              {{ u.estado_membresia|title }}
+            </span>
+          </td>
+          <td class="text-gray-500">
+            {% if m %}
+              {% if m.tipo_plan == 'VALERA_15' %}
+                {{ m.visitas_restantes }} visitas
+              {% else %}
+                {{ m.fecha_vencimiento|default:'—' }}
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td class="text-right">
+            <div class="flex justify-end items-center gap-1">
+              <a href="{% url 'detalle_usuario' u.pk %}" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-all" title="Ver perfil">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              </a>
+              <a href="{% url 'renovar_membresia' u.pk %}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 hover:bg-emerald-100 transition-all whitespace-nowrap" title="Renovar membresía">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                Renovar
+              </a>
+              <a href="{% url 'editar_usuario' u.pk %}" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all" title="Editar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </a>
+              {% if request.user.is_staff %}
+              <button onclick="openDeleteModal('{% url 'eliminar_usuario' u.pk %}')"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all" title="Eliminar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="py-16 text-center">
+    <div class="text-5xl mb-3">🔍</div>
+    <p class="text-gray-500 font-medium">No se encontraron usuarios</p>
+    <p class="text-gray-400 text-sm mt-1">Intenta con otros filtros o <a href="{% url 'crear_usuario' %}" class="text-brand-600 hover:underline">crea un nuevo usuario</a>.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const filterForm = document.getElementById('filter-form');
+  const searchInput = filterForm.querySelector('input[name="q"]');
+  const estadoSelect = filterForm.querySelector('select[name="estado"]');
+  const generoSelect = filterForm.querySelector('select[name="genero"]');
+  const ordenSelect = filterForm.querySelector('select[name="orden"]');
+  
+  let debounceTimer;
+  
+  function performSearch() {
+    const formData = new FormData(filterForm);
+    const params = new URLSearchParams();
+    
+    for (const [key, value] of formData.entries()) {
+      if (value !== '') {
+        params.append(key, value);
+      }
+    }
+    
+    const requestUrl = `${window.location.pathname}?${params.toString()}`;
+    
+    // Actualizar la barra de direcciones sin recargar la página
+    window.history.replaceState({}, '', requestUrl);
+    
+    fetch(requestUrl)
+    .then(response => response.text())
+    .then(html => {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      
+      const newTable = doc.getElementById('usuarios-tabla-container');
+      const currentTable = document.getElementById('usuarios-tabla-container');
+      if (newTable && currentTable) {
+        currentTable.innerHTML = newTable.innerHTML;
+      }
+      
+      const newSubtitle = doc.getElementById('page-subtitle');
+      const currentSubtitle = document.getElementById('page-subtitle');
+      if (newSubtitle && currentSubtitle) {
+        currentSubtitle.innerHTML = newSubtitle.innerHTML;
+      }
+    })
+    .catch(error => console.error('Error al realizar búsqueda:', error));
+  }
+  
+  // Búsqueda en tiempo real as-you-type (espera 250ms de inactividad)
+  searchInput.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(performSearch, 250);
+  });
+  
+  // Cambio en los filtros select
+  [estadoSelect, generoSelect, ordenSelect].forEach(select => {
+    if (select) {
+      select.addEventListener('change', performSearch);
+    }
+  });
+
+  // Ocultar botón "Filtrar" nativo ya que la búsqueda es instantánea
+  const submitBtn = filterForm.querySelector('button[type="submit"]');
+  if (submitBtn) {
+    submitBtn.style.display = 'none';
+  }
+</script>
+{% endblock %}
